@@ -2137,6 +2137,7 @@ function DTCalculator({ account, dailyContext, onSubmitTrade, onSubmitSkip, bloc
     timeframe: '5-min',
     triggerTime: '', // backfilled later
     catalystDesc: '',
+    mdxPlannedDays: '', mdxThesis: '', mdxMgmt: '', // Multi-Day Extension fields
   });
 
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
@@ -2187,6 +2188,9 @@ function DTCalculator({ account, dailyContext, onSubmitTrade, onSubmitSkip, bloc
       contextSnapshot: { ...dailyContext },
       override: !!overrideFlag,
       overrideReason: overrideReason || '',
+      mdx: f.strategy === 'Multi-Day Extension'
+        ? { plannedHoldDays: f.mdxPlannedDays, thesis: f.mdxThesis, managementPlan: f.mdxMgmt }
+        : null,
       fills: [],
       review: null,
     };
@@ -2196,6 +2200,7 @@ function DTCalculator({ account, dailyContext, onSubmitTrade, onSubmitSkip, bloc
       ticker: '', entry: '', stop: '', target: '', target2: '', atr: '',
       signals: { vpa: false, vwap: false, rvol: false, catalyst: false, market: false, level: false },
       signalNotes: '', triggerTime: '', catalystDesc: '',
+      mdxPlannedDays: '', mdxThesis: '', mdxMgmt: '',
     }));
   };
 
@@ -2366,6 +2371,27 @@ function DTCalculator({ account, dailyContext, onSubmitTrade, onSubmitSkip, bloc
           </Field>
         </Row>
       </Section>
+
+      {f.strategy === 'Multi-Day Extension' && (
+        <Section title="Multi-Day Extension">
+          <Row cols="1fr 2fr">
+            <Field label="Planned Hold (days)">
+              <input type="number" min="1" style={inputStyle} value={f.mdxPlannedDays} onChange={e => set('mdxPlannedDays', e.target.value)} placeholder="e.g. 2" />
+            </Field>
+            <Field label="Overnight Thesis (why it can run past today)">
+              <input style={inputStyle} value={f.mdxThesis} onChange={e => set('mdxThesis', e.target.value)} placeholder="e.g. post-earnings drift, sector rotation, base breakout" />
+            </Field>
+          </Row>
+          <Row cols="1fr">
+            <Field label="Management Plan (trail / scale / invalidation across days)">
+              <textarea rows={2} style={{ ...inputStyle, resize: 'vertical' }} value={f.mdxMgmt} onChange={e => set('mdxMgmt', e.target.value)} placeholder="e.g. trail under prior-day low; trim half at +2R; exit if closes below 8EMA" />
+            </Field>
+          </Row>
+          <div style={{ fontSize: 9, color: C.textDim, fontFamily: C.mono, letterSpacing: '0.04em' }}>
+            ⚠ Holding overnight adds gap risk the intraday stop can't protect against. Size accordingly.
+          </div>
+        </Section>
+      )}
 
       <Section title="Live Calculations">
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
@@ -3076,6 +3102,15 @@ function DTReviewModal({ trade, onSave, onCancel }) {
         <span>P&L <span style={{ color: pl >= 0 ? C.green : C.red, fontWeight: 700 }}>{fmtMoney(pl)}</span></span>
         <span>R <span style={{ color: r >= 0 ? C.green : C.red }}>{r != null ? r.toFixed(2) + 'R' : '—'}</span></span>
       </div>
+
+      {trade.mdx && (
+        <div style={{ marginBottom: 16, padding: '10px 14px', background: '#1a1206', border: `1px solid ${C.gold}`, fontSize: 11, fontFamily: C.mono, color: C.textMid }}>
+          <span style={{ color: C.gold, letterSpacing: '0.1em' }}>MULTI-DAY PLAN</span>
+          {trade.mdx.plannedHoldDays ? <span> · Planned hold: <span style={{ color: C.text }}>{trade.mdx.plannedHoldDays}d</span></span> : null}
+          {trade.mdx.thesis ? <div style={{ marginTop: 4 }}>Thesis: <span style={{ color: C.text }}>{trade.mdx.thesis}</span></div> : null}
+          {trade.mdx.managementPlan ? <div style={{ marginTop: 2 }}>Mgmt: <span style={{ color: C.text }}>{trade.mdx.managementPlan}</span></div> : null}
+        </div>
+      )}
 
       <Section title="Execution Detail (backfill — slippage)">
         <Row cols="1fr 1fr 1fr 1fr">

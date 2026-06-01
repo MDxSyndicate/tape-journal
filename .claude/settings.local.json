@@ -4,7 +4,8 @@
       "Bash(git checkout *)",
       "Bash(git add *)",
       "Bash(git -c user.name=Matthew -c user.email=matthew@local commit -q -m 'Pass 2: end-of-day review modal for day trades *)",
-      "Bash(git -c user.name=Matthew -c user.email=matthew@local commit -q -m 'Pass 2: Day Trade analytics dashboard *)"
+      "Bash(git -c user.name=Matthew -c user.email=matthew@local commit -q -m 'Pass 2: Day Trade analytics dashboard *)",
+      "Bash(git -c user.name=Matthew -c user.email=matthew@local commit -q -m 'Pass 2: trigger-time backfill + slippage analysis *)"
     ]
   }
 }

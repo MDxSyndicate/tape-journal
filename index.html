@@ -2891,6 +2891,34 @@ function DTDashboard({ allTrades }) {
     return Object.keys(map).sort((a, b) => map[b].length - map[a].length).map(k => ({ label: k, ...dtAgg(map[k]) }));
   }, [closed]);
 
+  const slippage = useMemo(() => {
+    let delaySum = 0, delayN = 0;
+    closed.forEach(t => {
+      if (!t.triggerTime || !t.entryTime) return;
+      const [th, tm] = t.triggerTime.split(':').map(Number);
+      const [eh, em] = t.entryTime.split(':').map(Number);
+      if ([th, tm, eh, em].some(isNaN)) return;
+      delaySum += (eh * 60 + em) - (th * 60 + tm); delayN++;
+    });
+    let slipSum = 0, slipN = 0, slipCost = 0, slipRSum = 0, slipRN = 0;
+    closed.forEach(t => {
+      if (t.actualEntry == null || t.entry == null || t.actualEntry === t.entry) return;
+      const s = t.direction === 'Long' ? (t.actualEntry - t.entry) : (t.entry - t.actualEntry);
+      slipSum += s; slipN++;
+      const shares = parseFloat(t.shares) || 0;
+      const mult = (t.instrument && t.instrument !== 'Stock') ? 100 : 1;
+      slipCost += s * shares * mult;
+      const rps = Math.abs(t.entry - t.stop);
+      if (rps) { slipRSum += s / rps; slipRN++; }
+    });
+    return {
+      delayN, avgDelay: delayN ? delaySum / delayN : null,
+      slipN, avgSlip: slipN ? slipSum / slipN : null,
+      avgSlipR: slipRN ? slipRSum / slipRN : null,
+      totalCost: slipCost,
+    };
+  }, [closed]);
+
   if (!closed.length) return (
     <div style={{ padding: 80, textAlign: 'center' }}>
       <div style={{ fontFamily: C.display, fontSize: 64, color: C.border2, marginBottom: 12 }}>∅</div>
@@ -2964,6 +2992,22 @@ function DTDashboard({ allTrades }) {
         <Section title="By Time of Day"><Table rows={byTime} head="Session" /></Section>
         <Section title="By Market Regime"><Table rows={byRegime} head="Regime" /></Section>
       </div>
+
+      <Section title="Execution / Slippage (backfilled trades)">
+        {(slippage.delayN || slippage.slipN) ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', background: C.border, gap: 1, border: `1px solid ${C.border}` }}>
+            <Kpi label="Trigger Logged" value={`${slippage.delayN} / ${stats.count}`} color={C.gold} />
+            <Kpi label="Avg Entry Delay" value={slippage.avgDelay == null ? '—' : `${slippage.avgDelay > 0 ? '+' : ''}${slippage.avgDelay.toFixed(1)} min`} color={slippage.avgDelay > 2 ? C.red : slippage.avgDelay > 0 ? C.gold : C.green} />
+            <Kpi label="Avg Price Slippage" value={slippage.avgSlip == null ? '—' : `${slippage.avgSlip > 0 ? '+' : ''}$${slippage.avgSlip.toFixed(3)}`} color={slippage.avgSlip > 0 ? C.red : C.green} />
+            <Kpi label="Avg Slippage (R)" value={slippage.avgSlipR == null ? '—' : `${slippage.avgSlipR > 0 ? '+' : ''}${slippage.avgSlipR.toFixed(2)}R`} color={slippage.avgSlipR > 0 ? C.red : C.green} />
+            <Kpi label="Total Slippage Cost" value={fmtMoney(-slippage.totalCost)} color={slippage.totalCost > 0 ? C.red : C.green} />
+          </div>
+        ) : (
+          <div style={{ padding: 18, fontFamily: C.mono, fontSize: 11, color: C.textDim }}>
+            No backfilled trades yet. Open a closed trade's REVIEW and fill in Trigger Time / Actual Fill to track slippage.
+          </div>
+        )}
+      </Section>
     </div>
   );
 }
@@ -2979,6 +3023,27 @@ function DTReviewModal({ trade, onSave, onCancel }) {
     takeAgain: '', wouldDoDifferently: '', lesson: '',
     ...(trade.review || {}),
   });
+  const [exec, setExec] = useState({
+    triggerTime: trade.triggerTime || '',
+    actualEntry: (trade.actualEntry ?? trade.entry) != null ? String(trade.actualEntry ?? trade.entry) : '',
+  });
+  const setEx = (k, v) => setExec(p => ({ ...p, [k]: v }));
+
+  // Live slippage from backfilled values
+  const ae = parseFloat(exec.actualEntry);
+  const plannedEntry = trade.entry;
+  const slip$ = (!isNaN(ae) && plannedEntry != null) ? (trade.direction === 'Long' ? ae - plannedEntry : plannedEntry - ae) : null;
+  const slipPct = (slip$ != null && plannedEntry) ? (slip$ / plannedEntry) * 100 : null;
+  const riskPerShare = (plannedEntry != null && trade.stop != null) ? Math.abs(plannedEntry - trade.stop) : null;
+  const slipR = (slip$ != null && riskPerShare) ? slip$ / riskPerShare : null;
+  const delayMin = (() => {
+    if (!exec.triggerTime || !trade.entryTime) return null;
+    const [th, tm] = exec.triggerTime.split(':').map(Number);
+    const [eh, em] = trade.entryTime.split(':').map(Number);
+    if ([th, tm, eh, em].some(isNaN)) return null;
+    return (eh * 60 + em) - (th * 60 + tm);
+  })();
+
   const set = (k, v) => setRv(p => ({ ...p, [k]: v }));
   const toggle = (k, val) => setRv(p => {
     const arr = p[k] || [];
@@ -2996,7 +3061,10 @@ function DTReviewModal({ trade, onSave, onCancel }) {
       }}>{val}</button>
     );
   };
-  const submit = () => onSave({ ...rv, reviewedAt: new Date().toISOString() });
+  const submit = () => onSave(
+    { ...rv, reviewedAt: new Date().toISOString() },
+    { triggerTime: exec.triggerTime, actualEntry: isNaN(ae) ? (trade.actualEntry ?? trade.entry) : ae }
+  );
 
   return (
     <ModalShell title={`REVIEW — ${trade.ticker} · ${trade.date}`} onClose={onCancel}>
@@ -3008,6 +3076,30 @@ function DTReviewModal({ trade, onSave, onCancel }) {
         <span>P&L <span style={{ color: pl >= 0 ? C.green : C.red, fontWeight: 700 }}>{fmtMoney(pl)}</span></span>
         <span>R <span style={{ color: r >= 0 ? C.green : C.red }}>{r != null ? r.toFixed(2) + 'R' : '—'}</span></span>
       </div>
+
+      <Section title="Execution Detail (backfill — slippage)">
+        <Row cols="1fr 1fr 1fr 1fr">
+          <Field label={`Trigger Time (entered ${trade.entryTime || '—'})`}>
+            <input type="time" style={inputStyle} value={exec.triggerTime} onChange={e => setEx('triggerTime', e.target.value)} />
+          </Field>
+          <Field label="Entry Delay">
+            <div style={{ ...inputStyle, color: delayMin == null ? C.textDim : delayMin > 2 ? C.red : delayMin > 0 ? C.gold : C.green, background: '#0a0f11', borderColor: C.border }}>
+              {delayMin == null ? '—' : `${delayMin > 0 ? '+' : ''}${delayMin} min`}
+            </div>
+          </Field>
+          <Field label={`Actual Fill (planned $${plannedEntry != null ? plannedEntry.toFixed(2) : '—'})`}>
+            <input type="number" step="0.01" style={inputStyle} value={exec.actualEntry} onChange={e => setEx('actualEntry', e.target.value)} />
+          </Field>
+          <Field label="Price Slippage">
+            <div style={{ ...inputStyle, color: slip$ == null ? C.textDim : slip$ > 0 ? C.red : slip$ < 0 ? C.green : C.textMid, background: '#0a0f11', borderColor: C.border }}>
+              {slip$ == null ? '—' : `${slip$ > 0 ? '+' : ''}$${slip$.toFixed(2)}${slipPct != null ? ` (${slipPct > 0 ? '+' : ''}${slipPct.toFixed(2)}%)` : ''}${slipR != null ? ` · ${slipR > 0 ? '+' : ''}${slipR.toFixed(2)}R` : ''}`}
+            </div>
+          </Field>
+        </Row>
+        <div style={{ fontSize: 9, color: C.textDim, fontFamily: C.mono, letterSpacing: '0.04em', marginTop: -2 }}>
+          Positive slippage = worse fill than planned. Changing the actual fill updates this trade's P&amp;L.
+        </div>
+      </Section>
 
       <Section title="Execution">
         <Row cols="1fr 1fr 1fr">
@@ -3136,8 +3228,8 @@ function DayTradePage() {
     setAllTrades(p => p.map(t => t.id === trade.id ? updated : t));
     setFillTarget(null);
   };
-  const saveReview = (trade, review) => {
-    const updated = { ...trade, review };
+  const saveReview = (trade, review, extra) => {
+    const updated = { ...trade, ...(extra || {}), review };
     storage.set(`dt:trade:${trade.id}`, updated);
     setAllTrades(p => p.map(t => t.id === trade.id ? updated : t));
     setReviewTarget(null);
@@ -3275,7 +3367,7 @@ function DayTradePage() {
       {reviewTarget && (
         <DTReviewModal
           trade={reviewTarget}
-          onSave={(review) => saveReview(reviewTarget, review)}
+          onSave={(review, extra) => saveReview(reviewTarget, review, extra)}
           onCancel={() => setReviewTarget(null)}
         />
       )}

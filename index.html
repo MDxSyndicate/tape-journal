@@ -2137,6 +2137,7 @@ function DTCalculator({ account, dailyContext, onSubmitTrade, onSubmitSkip, bloc
     timeframe: '5-min',
     triggerTime: '', // backfilled later
     catalystDesc: '',
+    mdxPlannedDays: '', mdxThesis: '', mdxMgmt: '', // Multi-Day Extension fields
   });
 
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
@@ -2187,6 +2188,9 @@ function DTCalculator({ account, dailyContext, onSubmitTrade, onSubmitSkip, bloc
       contextSnapshot: { ...dailyContext },
       override: !!overrideFlag,
       overrideReason: overrideReason || '',
+      mdx: f.strategy === 'Multi-Day Extension'
+        ? { plannedHoldDays: f.mdxPlannedDays, thesis: f.mdxThesis, managementPlan: f.mdxMgmt }
+        : null,
       fills: [],
       review: null,
     };
@@ -2196,6 +2200,7 @@ function DTCalculator({ account, dailyContext, onSubmitTrade, onSubmitSkip, bloc
       ticker: '', entry: '', stop: '', target: '', target2: '', atr: '',
       signals: { vpa: false, vwap: false, rvol: false, catalyst: false, market: false, level: false },
       signalNotes: '', triggerTime: '', catalystDesc: '',
+      mdxPlannedDays: '', mdxThesis: '', mdxMgmt: '',
     }));
   };
 
@@ -2366,6 +2371,27 @@ function DTCalculator({ account, dailyContext, onSubmitTrade, onSubmitSkip, bloc
           </Field>
         </Row>
       </Section>
+
+      {f.strategy === 'Multi-Day Extension' && (
+        <Section title="Multi-Day Extension">
+          <Row cols="1fr 2fr">
+            <Field label="Planned Hold (days)">
+              <input type="number" min="1" style={inputStyle} value={f.mdxPlannedDays} onChange={e => set('mdxPlannedDays', e.target.value)} placeholder="e.g. 2" />
+            </Field>
+            <Field label="Overnight Thesis (why it can run past today)">
+              <input style={inputStyle} value={f.mdxThesis} onChange={e => set('mdxThesis', e.target.value)} placeholder="e.g. post-earnings drift, sector rotation, base breakout" />
+            </Field>
+          </Row>
+          <Row cols="1fr">
+            <Field label="Management Plan (trail / scale / invalidation across days)">
+              <textarea rows={2} style={{ ...inputStyle, resize: 'vertical' }} value={f.mdxMgmt} onChange={e => set('mdxMgmt', e.target.value)} placeholder="e.g. trail under prior-day low; trim half at +2R; exit if closes below 8EMA" />
+            </Field>
+          </Row>
+          <div style={{ fontSize: 9, color: C.textDim, fontFamily: C.mono, letterSpacing: '0.04em' }}>
+            ⚠ Holding overnight adds gap risk the intraday stop can't protect against. Size accordingly.
+          </div>
+        </Section>
+      )}
 
       <Section title="Live Calculations">
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
@@ -2696,7 +2722,7 @@ function DTTodayLog({ trades, onEdit, onDelete }) {
                 {t.review?.lesson && <span style={{ color: C.textDim }}> · {t.review.lesson.slice(0, 40)}</span>}
               </div>
               <div style={{ display: 'flex', gap: 4 }}>
-                <button onClick={() => onEdit(t)} style={{ background: 'transparent', border: `1px solid ${C.border2}`, color: C.textMid, padding: '4px 10px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer', letterSpacing: '0.05em' }}>EDIT</button>
+                <button onClick={() => onEdit(t)} style={{ background: 'transparent', border: `1px solid ${t.review?.reviewedAt ? C.green : C.border2}`, color: t.review?.reviewedAt ? C.green : C.textMid, padding: '4px 10px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer', letterSpacing: '0.05em' }}>{t.review?.reviewedAt ? 'REVIEW ✓' : 'REVIEW'}</button>
                 {onDelete && (
                   <button onClick={() => onDelete(t)} title="Delete" style={{ background: 'transparent', border: `1px solid ${C.border2}`, color: C.red, padding: '4px 8px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer' }}>×</button>
                 )}
@@ -2710,7 +2736,7 @@ function DTTodayLog({ trades, onEdit, onDelete }) {
 }
 
 // ─── HISTORY (past days) ─────────────────────────────────────────────────────
-function DTHistory({ allTrades, onDelete }) {
+function DTHistory({ allTrades, onDelete, onReview }) {
   // Group by date
   const byDate = {};
   allTrades.forEach(t => {
@@ -2742,7 +2768,7 @@ function DTHistory({ allTrades, onDelete }) {
               const pl = dtTradePL(t);
               const r = dtTradeR(t);
               return (
-                <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '60px 80px 60px 120px 60px 80px 80px 1fr 40px', padding: '7px 14px', background: i % 2 === 0 ? C.surface : '#0a0f11', borderBottom: `1px solid ${C.border}`, fontSize: 11, fontFamily: C.mono, alignItems: 'center' }}>
+                <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '60px 80px 60px 120px 60px 80px 80px 1fr 110px', padding: '7px 14px', background: i % 2 === 0 ? C.surface : '#0a0f11', borderBottom: `1px solid ${C.border}`, fontSize: 11, fontFamily: C.mono, alignItems: 'center' }}>
                   <div style={{ color: C.textDim }}>{t.entryTime}</div>
                   <div style={{ color: C.text, fontWeight: 500 }}>{t.ticker}</div>
                   <div style={{ color: t.direction === 'Long' ? C.green : C.red, fontSize: 10 }}>{t.direction.toUpperCase()}</div>
@@ -2751,7 +2777,8 @@ function DTHistory({ allTrades, onDelete }) {
                   <div style={{ color: pl >= 0 ? C.green : C.red, fontWeight: 500 }}>{fmtMoney(pl)}</div>
                   <div style={{ color: r >= 0 ? C.green : C.red }}>{r != null ? r.toFixed(2) + 'R' : '—'}</div>
                   <div style={{ color: C.textDim, fontSize: 10 }}>{t.review?.lesson || ''}</div>
-                  <div>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    {onReview && <button onClick={() => onReview(t)} style={{ background: 'transparent', border: `1px solid ${t.review?.reviewedAt ? C.green : C.border2}`, color: t.review?.reviewedAt ? C.green : C.textMid, padding: '3px 8px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer', letterSpacing: '0.05em' }}>{t.review?.reviewedAt ? 'REVIEW ✓' : 'REVIEW'}</button>}
                     {onDelete && <button onClick={() => onDelete(t)} title="Delete" style={{ background: 'transparent', border: `1px solid ${C.border2}`, color: C.red, padding: '3px 7px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer' }}>×</button>}
                   </div>
                 </div>
@@ -2789,6 +2816,375 @@ function ModalButtons({ onCancel, onSave, saveLabel }) {
   );
 }
 
+// ─── DAY TRADE DASHBOARD ─────────────────────────────────────────────────────
+// Aggregate a set of (closed) trades into headline stats.
+function dtAgg(trades) {
+  const ts = trades.filter(t => dtTradePL(t) != null);
+  const n = ts.length;
+  let wins = 0, gWin = 0, gLoss = 0, net = 0, rSum = 0, rN = 0, best = -Infinity, worst = Infinity;
+  let winSum = 0, lossSum = 0;
+  ts.forEach(t => {
+    const pl = dtTradePL(t);
+    net += pl;
+    if (pl > 0) { wins++; gWin += pl; winSum += pl; } else { gLoss += Math.abs(pl); lossSum += pl; }
+    if (pl > best) best = pl;
+    if (pl < worst) worst = pl;
+    const r = dtTradeR(t);
+    if (r != null) { rSum += r; rN++; }
+  });
+  const losses = n - wins;
+  return {
+    count: n, wins, losses,
+    winRate: n ? wins / n : 0,
+    netPL: net,
+    avgR: rN ? rSum / rN : 0,
+    avgWin: wins ? winSum / wins : 0,
+    avgLoss: losses ? lossSum / losses : 0,
+    best: n ? best : 0,
+    worst: n ? worst : 0,
+    profitFactor: gLoss > 0 ? gWin / gLoss : (gWin > 0 ? 99 : 0),
+    expectancy: n ? net / n : 0,
+  };
+}
+
+function dtTimeBucket(hhmm) {
+  if (!hhmm) return 'Unknown';
+  const [h, m] = hhmm.split(':').map(Number);
+  if (isNaN(h)) return 'Unknown';
+  const mins = h * 60 + (m || 0);
+  if (mins < 10 * 60) return '9:30–10:00';
+  if (mins < 11 * 60) return '10:00–11:00';
+  if (mins < 12 * 60) return '11:00–12:00';
+  if (mins < 14 * 60) return '12:00–2:00';
+  return '2:00–4:00';
+}
+const DT_TIME_ORDER = ['9:30–10:00', '10:00–11:00', '11:00–12:00', '12:00–2:00', '2:00–4:00', 'Unknown'];
+
+function DTDashboard({ allTrades }) {
+  const closed = useMemo(() => allTrades.filter(t => !dtIsOpen(t) && dtTradePL(t) != null), [allTrades]);
+
+  const stats = useMemo(() => dtAgg(closed), [closed]);
+
+  const equity = useMemo(() => {
+    const sorted = [...closed].sort((a, b) =>
+      ((a.date || '') + (a.exitTime || '')).localeCompare((b.date || '') + (b.exitTime || '')));
+    let cum = 0;
+    return sorted.map(t => { cum += dtTradePL(t) || 0; return { cum }; });
+  }, [closed]);
+
+  // Grouped breakdowns → arrays of { label, ...agg }
+  const groupBy = (keyFn) => {
+    const map = {};
+    closed.forEach(t => { const k = keyFn(t); (map[k] = map[k] || []).push(t); });
+    return map;
+  };
+
+  const byScore = useMemo(() => {
+    const map = groupBy(t => (t.override ? 'Override' : `${t.score}/6`));
+    return Object.keys(map).sort().map(k => ({ label: k, ...dtAgg(map[k]) }));
+  }, [closed]);
+
+  const bySignal = useMemo(() => DT_SIGNALS.map(sig => {
+    const key = sig.key.replace('sig_', '');
+    const present = closed.filter(t => t.signals && t.signals[key]);
+    return { label: sig.label, ...dtAgg(present) };
+  }).filter(r => r.count > 0), [closed]);
+
+  const byOverride = useMemo(() => {
+    const map = groupBy(t => (t.override ? 'Override' : 'Clean (GO)'));
+    return ['Clean (GO)', 'Override'].filter(k => map[k]).map(k => ({ label: k, ...dtAgg(map[k]) }));
+  }, [closed]);
+
+  const reviewed = useMemo(() => closed.filter(t => t.review && t.review.reviewedAt), [closed]);
+  const byPlan = useMemo(() => {
+    const map = {};
+    reviewed.forEach(t => { const k = t.review.planFollowed || '(blank)'; (map[k] = map[k] || []).push(t); });
+    return ['Yes', 'No', '(blank)'].filter(k => map[k]).map(k => ({ label: k === 'Yes' ? 'Plan Followed' : k === 'No' ? 'Plan Broken' : 'Unmarked', ...dtAgg(map[k]) }));
+  }, [reviewed]);
+
+  const byMistake = useMemo(() => DT_MISTAKES.map(m => {
+    const hit = reviewed.filter(t => (t.review.mistakes || []).includes(m));
+    return { label: m, ...dtAgg(hit) };
+  }).filter(r => r.count > 0).sort((a, b) => a.netPL - b.netPL), [reviewed]);
+
+  const byTime = useMemo(() => {
+    const map = groupBy(t => dtTimeBucket(t.entryTime));
+    return DT_TIME_ORDER.filter(k => map[k]).map(k => ({ label: k, ...dtAgg(map[k]) }));
+  }, [closed]);
+
+  const byRegime = useMemo(() => {
+    const map = groupBy(t => (t.contextSnapshot && t.contextSnapshot.regime) || '(not set)');
+    return Object.keys(map).sort((a, b) => map[b].length - map[a].length).map(k => ({ label: k, ...dtAgg(map[k]) }));
+  }, [closed]);
+
+  const slippage = useMemo(() => {
+    let delaySum = 0, delayN = 0;
+    closed.forEach(t => {
+      if (!t.triggerTime || !t.entryTime) return;
+      const [th, tm] = t.triggerTime.split(':').map(Number);
+      const [eh, em] = t.entryTime.split(':').map(Number);
+      if ([th, tm, eh, em].some(isNaN)) return;
+      delaySum += (eh * 60 + em) - (th * 60 + tm); delayN++;
+    });
+    let slipSum = 0, slipN = 0, slipCost = 0, slipRSum = 0, slipRN = 0;
+    closed.forEach(t => {
+      if (t.actualEntry == null || t.entry == null || t.actualEntry === t.entry) return;
+      const s = t.direction === 'Long' ? (t.actualEntry - t.entry) : (t.entry - t.actualEntry);
+      slipSum += s; slipN++;
+      const shares = parseFloat(t.shares) || 0;
+      const mult = (t.instrument && t.instrument !== 'Stock') ? 100 : 1;
+      slipCost += s * shares * mult;
+      const rps = Math.abs(t.entry - t.stop);
+      if (rps) { slipRSum += s / rps; slipRN++; }
+    });
+    return {
+      delayN, avgDelay: delayN ? delaySum / delayN : null,
+      slipN, avgSlip: slipN ? slipSum / slipN : null,
+      avgSlipR: slipRN ? slipRSum / slipRN : null,
+      totalCost: slipCost,
+    };
+  }, [closed]);
+
+  if (!closed.length) return (
+    <div style={{ padding: 80, textAlign: 'center' }}>
+      <div style={{ fontFamily: C.display, fontSize: 64, color: C.border2, marginBottom: 12 }}>∅</div>
+      <div style={{ fontFamily: C.mono, fontSize: 11, letterSpacing: '0.15em', color: C.textDim }}>NO CLOSED TRADES TO ANALYZE YET</div>
+    </div>
+  );
+
+  const Kpi = ({ label, value, color, big }) => (
+    <div style={{ background: C.surface, borderRight: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`, padding: '16px 20px' }}>
+      <div style={{ fontFamily: C.mono, fontSize: 9, letterSpacing: '0.15em', textTransform: 'uppercase', color: C.textDim, marginBottom: 6 }}>{label}</div>
+      <div style={{ fontFamily: C.mono, fontSize: big ? 26 : 18, fontWeight: 500, color: color || C.text }}>{value}</div>
+    </div>
+  );
+
+  const cols = '1.4fr 60px 70px 70px 90px';
+  const Table = ({ rows, head }) => (
+    <div style={{ border: `1px solid ${C.border}` }}>
+      <div style={{ display: 'grid', gridTemplateColumns: cols, padding: '9px 14px', background: C.surface2, borderBottom: `1px solid ${C.border2}`, fontSize: 9, color: C.textDim, letterSpacing: '0.12em', textTransform: 'uppercase', fontFamily: C.mono }}>
+        <div>{head}</div><div style={{ textAlign: 'right' }}>N</div><div style={{ textAlign: 'right' }}>Win%</div><div style={{ textAlign: 'right' }}>Avg R</div><div style={{ textAlign: 'right' }}>Net P&L</div>
+      </div>
+      {rows.map((r, i) => (
+        <div key={r.label} style={{ display: 'grid', gridTemplateColumns: cols, padding: '8px 14px', background: i % 2 === 0 ? C.surface : '#0a0f11', borderBottom: `1px solid ${C.border}`, fontSize: 11, fontFamily: C.mono, alignItems: 'center' }}>
+          <div style={{ color: C.textMid }}>{r.label}</div>
+          <div style={{ textAlign: 'right', color: C.textDim }}>{r.count}</div>
+          <div style={{ textAlign: 'right', color: r.winRate >= 0.5 ? C.green : C.gold }}>{(r.winRate * 100).toFixed(0)}%</div>
+          <div style={{ textAlign: 'right', color: r.avgR >= 0 ? C.green : C.red }}>{r.avgR.toFixed(2)}R</div>
+          <div style={{ textAlign: 'right', color: r.netPL >= 0 ? C.green : C.red, fontWeight: 500 }}>{fmtMoney(r.netPL)}</div>
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <div style={{ padding: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', background: C.border, gap: 1, border: `1px solid ${C.border}`, marginBottom: 1 }}>
+        <Kpi label="Net P&L" value={fmtMoney(stats.netPL)} color={stats.netPL >= 0 ? C.green : C.red} big />
+        <Kpi label="Win Rate" value={`${(stats.winRate * 100).toFixed(1)}%`} color={stats.winRate >= 0.5 ? C.green : C.goldLight} />
+        <Kpi label="Profit Factor" value={stats.profitFactor >= 99 ? '∞' : stats.profitFactor.toFixed(2) + 'x'} color={stats.profitFactor >= 1.5 ? C.green : stats.profitFactor >= 1 ? C.gold : C.red} />
+        <Kpi label="Expectancy" value={fmtMoney(stats.expectancy)} color={stats.expectancy >= 0 ? C.green : C.red} />
+        <Kpi label="Avg R" value={stats.avgR.toFixed(2) + 'R'} color={stats.avgR >= 0 ? C.green : C.red} />
+        <Kpi label="Trades" value={stats.count} />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', background: C.border, gap: 1, border: `1px solid ${C.border}`, marginBottom: 24 }}>
+        <Kpi label="Wins / Losses" value={`${stats.wins} / ${stats.losses}`} />
+        <Kpi label="Avg Win" value={fmtMoney(stats.avgWin)} color={C.green} />
+        <Kpi label="Avg Loss" value={fmtMoney(stats.avgLoss)} color={C.red} />
+        <Kpi label="Best" value={fmtMoney(stats.best)} color={C.green} />
+        <Kpi label="Worst" value={fmtMoney(stats.worst)} color={C.red} />
+        <Kpi label="Reviewed" value={`${reviewed.length} / ${stats.count}`} color={reviewed.length === stats.count ? C.green : C.gold} />
+      </div>
+
+      <Section title="Cumulative P&L"><EquityChart data={equity} /></Section>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginTop: 18 }}>
+        <Section title="By Signal Score"><Table rows={byScore} head="Score" /></Section>
+        <Section title="Per-Signal Edge (when present)"><Table rows={bySignal} head="Signal" /></Section>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+        <Section title="Override vs Clean"><Table rows={byOverride} head="Discipline" /></Section>
+        <Section title="Plan Adherence (reviewed)">
+          {byPlan.length ? <Table rows={byPlan} head="Plan" /> : <div style={{ padding: 18, fontFamily: C.mono, fontSize: 11, color: C.textDim }}>No reviewed trades yet.</div>}
+        </Section>
+      </div>
+
+      <Section title="Mistake Frequency (reviewed, worst first)">
+        {byMistake.length ? <Table rows={byMistake} head="Mistake" /> : <div style={{ padding: 18, fontFamily: C.mono, fontSize: 11, color: C.textDim }}>No mistakes tagged yet. Review your closed trades to populate this.</div>}
+      </Section>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+        <Section title="By Time of Day"><Table rows={byTime} head="Session" /></Section>
+        <Section title="By Market Regime"><Table rows={byRegime} head="Regime" /></Section>
+      </div>
+
+      <Section title="Execution / Slippage (backfilled trades)">
+        {(slippage.delayN || slippage.slipN) ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', background: C.border, gap: 1, border: `1px solid ${C.border}` }}>
+            <Kpi label="Trigger Logged" value={`${slippage.delayN} / ${stats.count}`} color={C.gold} />
+            <Kpi label="Avg Entry Delay" value={slippage.avgDelay == null ? '—' : `${slippage.avgDelay > 0 ? '+' : ''}${slippage.avgDelay.toFixed(1)} min`} color={slippage.avgDelay > 2 ? C.red : slippage.avgDelay > 0 ? C.gold : C.green} />
+            <Kpi label="Avg Price Slippage" value={slippage.avgSlip == null ? '—' : `${slippage.avgSlip > 0 ? '+' : ''}$${slippage.avgSlip.toFixed(3)}`} color={slippage.avgSlip > 0 ? C.red : C.green} />
+            <Kpi label="Avg Slippage (R)" value={slippage.avgSlipR == null ? '—' : `${slippage.avgSlipR > 0 ? '+' : ''}${slippage.avgSlipR.toFixed(2)}R`} color={slippage.avgSlipR > 0 ? C.red : C.green} />
+            <Kpi label="Total Slippage Cost" value={fmtMoney(-slippage.totalCost)} color={slippage.totalCost > 0 ? C.red : C.green} />
+          </div>
+        ) : (
+          <div style={{ padding: 18, fontFamily: C.mono, fontSize: 11, color: C.textDim }}>
+            No backfilled trades yet. Open a closed trade's REVIEW and fill in Trigger Time / Actual Fill to track slippage.
+          </div>
+        )}
+      </Section>
+    </div>
+  );
+}
+
+// ─── END-OF-DAY REVIEW MODAL ─────────────────────────────────────────────────
+function DTReviewModal({ trade, onSave, onCancel }) {
+  const pl = dtTradePL(trade);
+  const r = dtTradeR(trade);
+  const fillsInfo = dtFillsPL(trade.fills, trade.actualEntry || trade.entry, trade.direction, trade.instrument);
+  const [rv, setRv] = useState({
+    planFollowed: '', emotion: '', execGrade: '',
+    mistakes: [], tags: [],
+    takeAgain: '', wouldDoDifferently: '', lesson: '',
+    ...(trade.review || {}),
+  });
+  const [exec, setExec] = useState({
+    triggerTime: trade.triggerTime || '',
+    actualEntry: (trade.actualEntry ?? trade.entry) != null ? String(trade.actualEntry ?? trade.entry) : '',
+  });
+  const setEx = (k, v) => setExec(p => ({ ...p, [k]: v }));
+
+  // Live slippage from backfilled values
+  const ae = parseFloat(exec.actualEntry);
+  const plannedEntry = trade.entry;
+  const slip$ = (!isNaN(ae) && plannedEntry != null) ? (trade.direction === 'Long' ? ae - plannedEntry : plannedEntry - ae) : null;
+  const slipPct = (slip$ != null && plannedEntry) ? (slip$ / plannedEntry) * 100 : null;
+  const riskPerShare = (plannedEntry != null && trade.stop != null) ? Math.abs(plannedEntry - trade.stop) : null;
+  const slipR = (slip$ != null && riskPerShare) ? slip$ / riskPerShare : null;
+  const delayMin = (() => {
+    if (!exec.triggerTime || !trade.entryTime) return null;
+    const [th, tm] = exec.triggerTime.split(':').map(Number);
+    const [eh, em] = trade.entryTime.split(':').map(Number);
+    if ([th, tm, eh, em].some(isNaN)) return null;
+    return (eh * 60 + em) - (th * 60 + tm);
+  })();
+
+  const set = (k, v) => setRv(p => ({ ...p, [k]: v }));
+  const toggle = (k, val) => setRv(p => {
+    const arr = p[k] || [];
+    return { ...p, [k]: arr.includes(val) ? arr.filter(x => x !== val) : [...arr, val] };
+  });
+  const chip = (k, val, onColor) => {
+    const on = (rv[k] || []).includes(val);
+    return (
+      <button key={val} onClick={() => toggle(k, val)} style={{
+        background: on ? onColor : 'transparent',
+        border: `1px solid ${on ? onColor : C.border2}`,
+        color: on ? '#080c0d' : C.textMid,
+        padding: '6px 11px', fontSize: 10, fontFamily: C.mono, letterSpacing: '0.04em',
+        cursor: 'pointer', fontWeight: on ? 700 : 400, marginRight: 6, marginBottom: 6,
+      }}>{val}</button>
+    );
+  };
+  const submit = () => onSave(
+    { ...rv, reviewedAt: new Date().toISOString() },
+    { triggerTime: exec.triggerTime, actualEntry: isNaN(ae) ? (trade.actualEntry ?? trade.entry) : ae }
+  );
+
+  return (
+    <ModalShell title={`REVIEW — ${trade.ticker} · ${trade.date}`} onClose={onCancel}>
+      <div style={{ marginBottom: 16, padding: '10px 14px', background: C.surface2, border: `1px solid ${C.border}`, fontSize: 11, fontFamily: C.mono, color: C.textDim, display: 'flex', gap: 18, flexWrap: 'wrap' }}>
+        <span><span style={{ color: trade.direction === 'Long' ? C.green : C.red }}>{trade.direction?.toUpperCase()}</span> {trade.instrument}</span>
+        <span>Score <span style={{ color: trade.score >= 5 ? C.green : trade.score === 4 ? C.gold : C.red, fontWeight: 700 }}>{trade.score}/6{trade.override ? '*' : ''}</span></span>
+        <span>Entry <span style={{ color: C.text }}>${trade.entry?.toFixed(2)}</span></span>
+        <span>Avg Exit <span style={{ color: C.text }}>{fillsInfo.weightedAvg ? '$' + fillsInfo.weightedAvg.toFixed(2) : '—'}</span></span>
+        <span>P&L <span style={{ color: pl >= 0 ? C.green : C.red, fontWeight: 700 }}>{fmtMoney(pl)}</span></span>
+        <span>R <span style={{ color: r >= 0 ? C.green : C.red }}>{r != null ? r.toFixed(2) + 'R' : '—'}</span></span>
+      </div>
+
+      {trade.mdx && (
+        <div style={{ marginBottom: 16, padding: '10px 14px', background: '#1a1206', border: `1px solid ${C.gold}`, fontSize: 11, fontFamily: C.mono, color: C.textMid }}>
+          <span style={{ color: C.gold, letterSpacing: '0.1em' }}>MULTI-DAY PLAN</span>
+          {trade.mdx.plannedHoldDays ? <span> · Planned hold: <span style={{ color: C.text }}>{trade.mdx.plannedHoldDays}d</span></span> : null}
+          {trade.mdx.thesis ? <div style={{ marginTop: 4 }}>Thesis: <span style={{ color: C.text }}>{trade.mdx.thesis}</span></div> : null}
+          {trade.mdx.managementPlan ? <div style={{ marginTop: 2 }}>Mgmt: <span style={{ color: C.text }}>{trade.mdx.managementPlan}</span></div> : null}
+        </div>
+      )}
+
+      <Section title="Execution Detail (backfill — slippage)">
+        <Row cols="1fr 1fr 1fr 1fr">
+          <Field label={`Trigger Time (entered ${trade.entryTime || '—'})`}>
+            <input type="time" style={inputStyle} value={exec.triggerTime} onChange={e => setEx('triggerTime', e.target.value)} />
+          </Field>
+          <Field label="Entry Delay">
+            <div style={{ ...inputStyle, color: delayMin == null ? C.textDim : delayMin > 2 ? C.red : delayMin > 0 ? C.gold : C.green, background: '#0a0f11', borderColor: C.border }}>
+              {delayMin == null ? '—' : `${delayMin > 0 ? '+' : ''}${delayMin} min`}
+            </div>
+          </Field>
+          <Field label={`Actual Fill (planned $${plannedEntry != null ? plannedEntry.toFixed(2) : '—'})`}>
+            <input type="number" step="0.01" style={inputStyle} value={exec.actualEntry} onChange={e => setEx('actualEntry', e.target.value)} />
+          </Field>
+          <Field label="Price Slippage">
+            <div style={{ ...inputStyle, color: slip$ == null ? C.textDim : slip$ > 0 ? C.red : slip$ < 0 ? C.green : C.textMid, background: '#0a0f11', borderColor: C.border }}>
+              {slip$ == null ? '—' : `${slip$ > 0 ? '+' : ''}$${slip$.toFixed(2)}${slipPct != null ? ` (${slipPct > 0 ? '+' : ''}${slipPct.toFixed(2)}%)` : ''}${slipR != null ? ` · ${slipR > 0 ? '+' : ''}${slipR.toFixed(2)}R` : ''}`}
+            </div>
+          </Field>
+        </Row>
+        <div style={{ fontSize: 9, color: C.textDim, fontFamily: C.mono, letterSpacing: '0.04em', marginTop: -2 }}>
+          Positive slippage = worse fill than planned. Changing the actual fill updates this trade's P&amp;L.
+        </div>
+      </Section>
+
+      <Section title="Execution">
+        <Row cols="1fr 1fr 1fr">
+          <Field label="Plan Followed?">
+            <select style={{ ...selectStyle, color: rv.planFollowed === 'Yes' ? C.green : rv.planFollowed === 'No' ? C.red : C.textMid }} value={rv.planFollowed} onChange={e => set('planFollowed', e.target.value)}>
+              <option value="">—</option>{DT_PLAN_FOLLOWED.map(o => <option key={o}>{o}</option>)}
+            </select>
+          </Field>
+          <Field label="Emotional State">
+            <select style={selectStyle} value={rv.emotion} onChange={e => set('emotion', e.target.value)}>
+              <option value="">—</option>{DT_EMOTIONS.map(o => <option key={o}>{o}</option>)}
+            </select>
+          </Field>
+          <Field label="Execution Grade">
+            <select style={{ ...selectStyle, color: rv.execGrade === 'A' || rv.execGrade === 'B' ? C.green : rv.execGrade === 'C' ? C.gold : rv.execGrade ? C.red : C.textMid }} value={rv.execGrade} onChange={e => set('execGrade', e.target.value)}>
+              <option value="">—</option>{GRADES.map(o => <option key={o}>{o}</option>)}
+            </select>
+          </Field>
+        </Row>
+      </Section>
+
+      <Section title="Mistakes (tap any that apply)">
+        <div>{DT_MISTAKES.map(m => chip('mistakes', m, C.red))}</div>
+      </Section>
+
+      <Section title="Tags">
+        <div>{DT_TAGS.map(t => chip('tags', t, C.gold))}</div>
+      </Section>
+
+      <Section title="Reflection">
+        <Row cols="1fr">
+          <Field label="Take This Setup Again?">
+            <select style={selectStyle} value={rv.takeAgain} onChange={e => set('takeAgain', e.target.value)}>
+              <option value="">—</option>{DT_TAKE_AGAIN.map(o => <option key={o}>{o}</option>)}
+            </select>
+          </Field>
+        </Row>
+        <Row cols="1fr">
+          <Field label="What Would I Do Differently"><textarea rows={2} style={{ ...inputStyle, resize: 'vertical' }} value={rv.wouldDoDifferently} onChange={e => set('wouldDoDifferently', e.target.value)} /></Field>
+        </Row>
+        <Row cols="1fr">
+          <Field label="Lesson / Note"><textarea rows={2} style={{ ...inputStyle, resize: 'vertical' }} value={rv.lesson} onChange={e => set('lesson', e.target.value)} placeholder="One line you want to remember from this trade." /></Field>
+        </Row>
+      </Section>
+
+      <ModalButtons onCancel={onCancel} onSave={submit} saveLabel="Save Review" />
+    </ModalShell>
+  );
+}
+
 // ─── DAY TRADE PAGE (top-level container) ────────────────────────────────────
 function DayTradePage() {
   const [account, setAccount] = useState(getAccountSettings());
@@ -2799,6 +3195,7 @@ function DayTradePage() {
   const [showAcctModal, setShowAcctModal] = useState(false);
   const [showCtxModal, setShowCtxModal] = useState(false);
   const [fillTarget, setFillTarget] = useState(null);
+  const [reviewTarget, setReviewTarget] = useState(null);
 
   useEffect(() => {
     // Load all DT trades from storage
@@ -2866,6 +3263,12 @@ function DayTradePage() {
     setAllTrades(p => p.map(t => t.id === trade.id ? updated : t));
     setFillTarget(null);
   };
+  const saveReview = (trade, review, extra) => {
+    const updated = { ...trade, ...(extra || {}), review };
+    storage.set(`dt:trade:${trade.id}`, updated);
+    setAllTrades(p => p.map(t => t.id === trade.id ? updated : t));
+    setReviewTarget(null);
+  };
   const deleteTrade = (trade) => {
     if (!confirm(`Delete trade ${trade.ticker} (${trade.date} ${trade.entryTime})? This cannot be undone.`)) return;
     storage.delete(`dt:trade:${trade.id}`);
@@ -2901,6 +3304,7 @@ function DayTradePage() {
       />
       <div style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, display: 'flex' }}>
         {tabBtn('Calculator', 'calculator')}
+        {tabBtn('Dashboard', 'dashboard')}
         {tabBtn('Open Positions', 'positions', openCount || null)}
         {tabBtn("Today's Closed", 'today', closedCount || null)}
         {tabBtn('Skip Log', 'skip', todaySkips.length || null)}
@@ -2917,6 +3321,7 @@ function DayTradePage() {
           blockedReason={blockedReason}
         />
       )}
+      {view === 'dashboard' && <DTDashboard allTrades={allTrades} />}
       {view === 'positions' && (
         <DTOpenPositions
           trades={todayTrades}
@@ -2927,7 +3332,7 @@ function DayTradePage() {
       {view === 'today' && (
         <DTTodayLog
           trades={todayTrades}
-          onEdit={(t) => alert('Edit/review coming in Pass 2 (end-of-day review)')}
+          onEdit={(t) => setReviewTarget(t)}
           onDelete={deleteTrade}
         />
       )}
@@ -2958,7 +3363,7 @@ function DayTradePage() {
           )}
         </div>
       )}
-      {view === 'history' && <DTHistory allTrades={allTrades} onDelete={deleteTrade} />}
+      {view === 'history' && <DTHistory allTrades={allTrades} onDelete={deleteTrade} onReview={(t) => setReviewTarget(t)} />}
 
       {showAcctModal && (
         <DTAccountSettings
@@ -2992,6 +3397,13 @@ function DayTradePage() {
           trade={fillTarget}
           onSave={(fill) => addFill(fillTarget, fill)}
           onCancel={() => setFillTarget(null)}
+        />
+      )}
+      {reviewTarget && (
+        <DTReviewModal
+          trade={reviewTarget}
+          onSave={(review, extra) => saveReview(reviewTarget, review, extra)}
+          onCancel={() => setReviewTarget(null)}
         />
       )}
     </>

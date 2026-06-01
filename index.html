@@ -2696,7 +2696,7 @@ function DTTodayLog({ trades, onEdit, onDelete }) {
                 {t.review?.lesson && <span style={{ color: C.textDim }}> · {t.review.lesson.slice(0, 40)}</span>}
               </div>
               <div style={{ display: 'flex', gap: 4 }}>
-                <button onClick={() => onEdit(t)} style={{ background: 'transparent', border: `1px solid ${C.border2}`, color: C.textMid, padding: '4px 10px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer', letterSpacing: '0.05em' }}>EDIT</button>
+                <button onClick={() => onEdit(t)} style={{ background: 'transparent', border: `1px solid ${t.review?.reviewedAt ? C.green : C.border2}`, color: t.review?.reviewedAt ? C.green : C.textMid, padding: '4px 10px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer', letterSpacing: '0.05em' }}>{t.review?.reviewedAt ? 'REVIEW ✓' : 'REVIEW'}</button>
                 {onDelete && (
                   <button onClick={() => onDelete(t)} title="Delete" style={{ background: 'transparent', border: `1px solid ${C.border2}`, color: C.red, padding: '4px 8px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer' }}>×</button>
                 )}
@@ -2710,7 +2710,7 @@ function DTTodayLog({ trades, onEdit, onDelete }) {
 }
 
 // ─── HISTORY (past days) ─────────────────────────────────────────────────────
-function DTHistory({ allTrades, onDelete }) {
+function DTHistory({ allTrades, onDelete, onReview }) {
   // Group by date
   const byDate = {};
   allTrades.forEach(t => {
@@ -2742,7 +2742,7 @@ function DTHistory({ allTrades, onDelete }) {
               const pl = dtTradePL(t);
               const r = dtTradeR(t);
               return (
-                <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '60px 80px 60px 120px 60px 80px 80px 1fr 40px', padding: '7px 14px', background: i % 2 === 0 ? C.surface : '#0a0f11', borderBottom: `1px solid ${C.border}`, fontSize: 11, fontFamily: C.mono, alignItems: 'center' }}>
+                <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '60px 80px 60px 120px 60px 80px 80px 1fr 110px', padding: '7px 14px', background: i % 2 === 0 ? C.surface : '#0a0f11', borderBottom: `1px solid ${C.border}`, fontSize: 11, fontFamily: C.mono, alignItems: 'center' }}>
                   <div style={{ color: C.textDim }}>{t.entryTime}</div>
                   <div style={{ color: C.text, fontWeight: 500 }}>{t.ticker}</div>
                   <div style={{ color: t.direction === 'Long' ? C.green : C.red, fontSize: 10 }}>{t.direction.toUpperCase()}</div>
@@ -2751,7 +2751,8 @@ function DTHistory({ allTrades, onDelete }) {
                   <div style={{ color: pl >= 0 ? C.green : C.red, fontWeight: 500 }}>{fmtMoney(pl)}</div>
                   <div style={{ color: r >= 0 ? C.green : C.red }}>{r != null ? r.toFixed(2) + 'R' : '—'}</div>
                   <div style={{ color: C.textDim, fontSize: 10 }}>{t.review?.lesson || ''}</div>
-                  <div>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    {onReview && <button onClick={() => onReview(t)} style={{ background: 'transparent', border: `1px solid ${t.review?.reviewedAt ? C.green : C.border2}`, color: t.review?.reviewedAt ? C.green : C.textMid, padding: '3px 8px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer', letterSpacing: '0.05em' }}>{t.review?.reviewedAt ? 'REVIEW ✓' : 'REVIEW'}</button>}
                     {onDelete && <button onClick={() => onDelete(t)} title="Delete" style={{ background: 'transparent', border: `1px solid ${C.border2}`, color: C.red, padding: '3px 7px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer' }}>×</button>}
                   </div>
                 </div>
@@ -2789,6 +2790,96 @@ function ModalButtons({ onCancel, onSave, saveLabel }) {
   );
 }
 
+// ─── END-OF-DAY REVIEW MODAL ─────────────────────────────────────────────────
+function DTReviewModal({ trade, onSave, onCancel }) {
+  const pl = dtTradePL(trade);
+  const r = dtTradeR(trade);
+  const fillsInfo = dtFillsPL(trade.fills, trade.actualEntry || trade.entry, trade.direction, trade.instrument);
+  const [rv, setRv] = useState({
+    planFollowed: '', emotion: '', execGrade: '',
+    mistakes: [], tags: [],
+    takeAgain: '', wouldDoDifferently: '', lesson: '',
+    ...(trade.review || {}),
+  });
+  const set = (k, v) => setRv(p => ({ ...p, [k]: v }));
+  const toggle = (k, val) => setRv(p => {
+    const arr = p[k] || [];
+    return { ...p, [k]: arr.includes(val) ? arr.filter(x => x !== val) : [...arr, val] };
+  });
+  const chip = (k, val, onColor) => {
+    const on = (rv[k] || []).includes(val);
+    return (
+      <button key={val} onClick={() => toggle(k, val)} style={{
+        background: on ? onColor : 'transparent',
+        border: `1px solid ${on ? onColor : C.border2}`,
+        color: on ? '#080c0d' : C.textMid,
+        padding: '6px 11px', fontSize: 10, fontFamily: C.mono, letterSpacing: '0.04em',
+        cursor: 'pointer', fontWeight: on ? 700 : 400, marginRight: 6, marginBottom: 6,
+      }}>{val}</button>
+    );
+  };
+  const submit = () => onSave({ ...rv, reviewedAt: new Date().toISOString() });
+
+  return (
+    <ModalShell title={`REVIEW — ${trade.ticker} · ${trade.date}`} onClose={onCancel}>
+      <div style={{ marginBottom: 16, padding: '10px 14px', background: C.surface2, border: `1px solid ${C.border}`, fontSize: 11, fontFamily: C.mono, color: C.textDim, display: 'flex', gap: 18, flexWrap: 'wrap' }}>
+        <span><span style={{ color: trade.direction === 'Long' ? C.green : C.red }}>{trade.direction?.toUpperCase()}</span> {trade.instrument}</span>
+        <span>Score <span style={{ color: trade.score >= 5 ? C.green : trade.score === 4 ? C.gold : C.red, fontWeight: 700 }}>{trade.score}/6{trade.override ? '*' : ''}</span></span>
+        <span>Entry <span style={{ color: C.text }}>${trade.entry?.toFixed(2)}</span></span>
+        <span>Avg Exit <span style={{ color: C.text }}>{fillsInfo.weightedAvg ? '$' + fillsInfo.weightedAvg.toFixed(2) : '—'}</span></span>
+        <span>P&L <span style={{ color: pl >= 0 ? C.green : C.red, fontWeight: 700 }}>{fmtMoney(pl)}</span></span>
+        <span>R <span style={{ color: r >= 0 ? C.green : C.red }}>{r != null ? r.toFixed(2) + 'R' : '—'}</span></span>
+      </div>
+
+      <Section title="Execution">
+        <Row cols="1fr 1fr 1fr">
+          <Field label="Plan Followed?">
+            <select style={{ ...selectStyle, color: rv.planFollowed === 'Yes' ? C.green : rv.planFollowed === 'No' ? C.red : C.textMid }} value={rv.planFollowed} onChange={e => set('planFollowed', e.target.value)}>
+              <option value="">—</option>{DT_PLAN_FOLLOWED.map(o => <option key={o}>{o}</option>)}
+            </select>
+          </Field>
+          <Field label="Emotional State">
+            <select style={selectStyle} value={rv.emotion} onChange={e => set('emotion', e.target.value)}>
+              <option value="">—</option>{DT_EMOTIONS.map(o => <option key={o}>{o}</option>)}
+            </select>
+          </Field>
+          <Field label="Execution Grade">
+            <select style={{ ...selectStyle, color: rv.execGrade === 'A' || rv.execGrade === 'B' ? C.green : rv.execGrade === 'C' ? C.gold : rv.execGrade ? C.red : C.textMid }} value={rv.execGrade} onChange={e => set('execGrade', e.target.value)}>
+              <option value="">—</option>{GRADES.map(o => <option key={o}>{o}</option>)}
+            </select>
+          </Field>
+        </Row>
+      </Section>
+
+      <Section title="Mistakes (tap any that apply)">
+        <div>{DT_MISTAKES.map(m => chip('mistakes', m, C.red))}</div>
+      </Section>
+
+      <Section title="Tags">
+        <div>{DT_TAGS.map(t => chip('tags', t, C.gold))}</div>
+      </Section>
+
+      <Section title="Reflection">
+        <Row cols="1fr">
+          <Field label="Take This Setup Again?">
+            <select style={selectStyle} value={rv.takeAgain} onChange={e => set('takeAgain', e.target.value)}>
+              <option value="">—</option>{DT_TAKE_AGAIN.map(o => <option key={o}>{o}</option>)}
+            </select>
+          </Field>
+        </Row>
+        <Row cols="1fr">
+          <Field label="What Would I Do Differently"><textarea rows={2} style={{ ...inputStyle, resize: 'vertical' }} value={rv.wouldDoDifferently} onChange={e => set('wouldDoDifferently', e.target.value)} /></Field>
+        </Row>
+        <Row cols="1fr">
+          <Field label="Lesson / Note"><textarea rows={2} style={{ ...inputStyle, resize: 'vertical' }} value={rv.lesson} onChange={e => set('lesson', e.target.value)} placeholder="One line you want to remember from this trade." /></Field>
+        </Row>
+      </Section>
+
+      <ModalButtons onCancel={onCancel} onSave={submit} saveLabel="Save Review" />
+    </ModalShell>
+  );
+}
+
 // ─── DAY TRADE PAGE (top-level container) ────────────────────────────────────
 function DayTradePage() {
   const [account, setAccount] = useState(getAccountSettings());
@@ -2799,6 +2890,7 @@ function DayTradePage() {
   const [showAcctModal, setShowAcctModal] = useState(false);
   const [showCtxModal, setShowCtxModal] = useState(false);
   const [fillTarget, setFillTarget] = useState(null);
+  const [reviewTarget, setReviewTarget] = useState(null);
 
   useEffect(() => {
     // Load all DT trades from storage
@@ -2866,6 +2958,12 @@ function DayTradePage() {
     setAllTrades(p => p.map(t => t.id === trade.id ? updated : t));
     setFillTarget(null);
   };
+  const saveReview = (trade, review) => {
+    const updated = { ...trade, review };
+    storage.set(`dt:trade:${trade.id}`, updated);
+    setAllTrades(p => p.map(t => t.id === trade.id ? updated : t));
+    setReviewTarget(null);
+  };
   const deleteTrade = (trade) => {
     if (!confirm(`Delete trade ${trade.ticker} (${trade.date} ${trade.entryTime})? This cannot be undone.`)) return;
     storage.delete(`dt:trade:${trade.id}`);
@@ -2927,7 +3025,7 @@ function DayTradePage() {
       {view === 'today' && (
         <DTTodayLog
           trades={todayTrades}
-          onEdit={(t) => alert('Edit/review coming in Pass 2 (end-of-day review)')}
+          onEdit={(t) => setReviewTarget(t)}
           onDelete={deleteTrade}
         />
       )}
@@ -2958,7 +3056,7 @@ function DayTradePage() {
           )}
         </div>
       )}
-      {view === 'history' && <DTHistory allTrades={allTrades} onDelete={deleteTrade} />}
+      {view === 'history' && <DTHistory allTrades={allTrades} onDelete={deleteTrade} onReview={(t) => setReviewTarget(t)} />}
 
       {showAcctModal && (
         <DTAccountSettings
@@ -2992,6 +3090,13 @@ function DayTradePage() {
           trade={fillTarget}
           onSave={(fill) => addFill(fillTarget, fill)}
           onCancel={() => setFillTarget(null)}
+        />
+      )}
+      {reviewTarget && (
+        <DTReviewModal
+          trade={reviewTarget}
+          onSave={(review) => saveReview(reviewTarget, review)}
+          onCancel={() => setReviewTarget(null)}
         />
       )}
     </>

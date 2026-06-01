@@ -1,0 +1,37 @@
+{
+  "name": "tape-journal",
+  "version": "1.0.0",
+  "description": "Trade journal for swing traders — stocks, options, futures",
+  "main": "main.js",
+  "author": "Matthew",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --mac --arm64"
+  },
+  "build": {
+    "appId": "com.matthew.tapejournal",
+    "productName": "TAPE Journal",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.finance",
+      "target": {
+        "target": "dmg",
+        "arch": "arm64"
+      },
+      "icon": "icon.png"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}

@@ -69,4 +69,10 @@ The code is already cross-platform. `npm run build:win` produces `dist/TAPE Jour
 
 ## Privacy policy (needed for the App Store)
 
-A short policy stating the app stores all data locally on the user's device, collects nothing, and transmits nothing will satisfy the requirement. Host it anywhere public and paste the URL into App Store Connect.
+A short policy stating the app stores all data locally on the user's device, collects nothing, and transmits nothing will satisfy the requirement. Host it anywhere public and paste the URL into App Store Connect. A ready-to-use draft is in [PRIVACY.md](PRIVACY.md).
+
+## Related prep docs
+
+- **[PRIVACY.md](PRIVACY.md)** — ready-to-publish privacy policy (fill in 3 placeholders, host, paste URL).
+- **[APPLE-ENROLLMENT.md](APPLE-ENROLLMENT.md)** — step-by-step organization (LLC) enrollment checklist, incl. the D-U-N-S lead time.
+- **[APP-STORE-LISTING.md](APP-STORE-LISTING.md)** — ready-to-paste app name, description, keywords, screenshot specs, and the other App Store Connect fields.

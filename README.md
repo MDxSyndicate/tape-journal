@@ -1,5 +1,7 @@
 # ▲ TAPE Journal
 
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg) ![Platform: macOS | Windows | Browser](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Browser-blue) ![No tracking](https://img.shields.io/badge/data-100%25%20local-success)
+
 A free, local-first **trade journal for active traders** — swing and day trading across stocks, options, and futures. It logs your trades, scores your setups *before* you take them, sizes positions by risk, and turns your history into honest performance analytics. No account, no cloud, no subscription. Your data never leaves your machine.
 
 ![TAPE Journal — Day Trade dashboard](docs/screenshot.png)
@@ -38,18 +40,18 @@ Everything runs locally in your browser; your trades are saved in that browser's
 
 ## Install the Mac app (recommended for daily use)
 
-A prebuilt **universal** app (runs on both Apple Silicon and Intel Macs) is in [`dist/`](dist/):
+Download the latest **universal** `.dmg` (runs on both Apple Silicon and Intel Macs) from the [**Releases**](../../releases) page, then:
 
-1. Open **`TAPE Journal-1.0.0-universal.dmg`** and drag the app to Applications.
+1. Open the `.dmg` and drag the app to Applications.
 2. **First launch:** the app is open-source and *unsigned*, so macOS will say "developer cannot be verified." Right-click the app → **Open** → **Open**. You only do this once.
 
 The Mac app stores data in `~/Library/Application Support/TAPE Journal/` and keeps screenshots on disk. Your data persists across updates.
 
 ## Install on Windows
 
-A Windows installer is in [`dist/`](dist/):
+Download the latest **`Setup.exe`** from the [**Releases**](../../releases) page, then:
 
-1. Run **`TAPE Journal-1.0.0-Setup.exe`** and follow the prompts.
+1. Run the installer and follow the prompts.
 2. **First launch:** the installer is currently *unsigned*, so Windows SmartScreen may say "Windows protected your PC." Click **More info → Run anyway**. (This goes away once the app is code-signed.)
 
 The Windows app stores data under `%APPDATA%\TAPE Journal\`.

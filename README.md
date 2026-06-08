@@ -4,7 +4,7 @@
 
 A free, local-first **trade journal for active traders** — swing and day trading across stocks, options, and futures. It logs your trades, scores your setups *before* you take them, sizes positions by risk, and turns your history into honest performance analytics. No account, no cloud, no subscription. Your data never leaves your machine.
 
-![TAPE Journal — Day Trade dashboard](docs/screenshot.png)
+![TAPE Journal — Day Trade dashboard](docs/screenshots/dashboard.png)
 
 ---
 
@@ -26,6 +26,16 @@ A free, local-first **trade journal for active traders** — swing and day tradi
 - **Analytics dashboard**: performance by signal score, *per-signal edge* (which signals actually predict winners), override vs. clean, plan adherence, mistake frequency, time-of-day, and market regime
 
 ---
+
+## Screenshots
+
+**Pre-trade calculator** — six-signal scoring, risk-based sizing, and a clear GO / REVIEW verdict:
+
+![Pre-trade calculator](docs/screenshots/calculator.png)
+
+**End-of-day review** — plan adherence, execution grade, mistakes, tags, and slippage backfill:
+
+![End-of-day review](docs/screenshots/review.png)
 
 ## Try it (no install)
 

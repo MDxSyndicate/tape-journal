@@ -28,7 +28,7 @@ You should see something like `v22.11.0`. If you see "command not found," restar
 
 ## STEP 2: Move the project folder somewhere easy
 
-The folder you downloaded is called `TapeJournal-electron`. Move it to your Desktop or Documents — somewhere you can find it.
+Put the project folder somewhere easy to find — your Desktop or Documents.
 
 In Terminal, navigate into the folder. Type `cd ` (with a space after) and then **drag the folder from Finder onto the Terminal window**. It auto-fills the path. Then hit Enter.
 

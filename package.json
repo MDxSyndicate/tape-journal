@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Trade journal for swing traders — stocks, options, futures",
   "main": "main.js",
-  "author": "Matthew",
+  "author": "MDxSyndicate",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
@@ -12,7 +12,7 @@
     "build:mas": "electron-builder --mac mas"
   },
   "build": {
-    "appId": "com.matthew.tapejournal",
+    "appId": "com.mdxsyndicate.tapejournal",
     "productName": "TAPE Journal",
     "directories": {
       "output": "dist"

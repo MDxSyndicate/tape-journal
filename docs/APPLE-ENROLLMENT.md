@@ -26,7 +26,7 @@ Goal: enroll as an **organization** (so your LLC's name — not your personal na
 
 ## After approval
 
-- [ ] In **Certificates, Identifiers & Profiles**, register the App ID `com.matthew.tapejournal` (consider renaming to your LLC's reverse-domain, e.g. `com.<yourllc>.tapejournal`, before first submission — the bundle ID is permanent once published).
+- [ ] In **Certificates, Identifiers & Profiles**, register the App ID `com.mdxsyndicate.tapejournal` (consider renaming to your LLC's reverse-domain, e.g. `com.<yourllc>.tapejournal`, before first submission — the bundle ID is permanent once published).
 - [ ] Create a **Developer ID Application** certificate (for notarized direct downloads) and/or an **Apple Distribution** certificate + **Mac App Store provisioning profile** (for the store).
 - [ ] Add the team ID / credentials to your build environment — see [DISTRIBUTION.md](DISTRIBUTION.md).
 

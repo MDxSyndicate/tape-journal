@@ -8,7 +8,7 @@ Draft metadata for the Mac App Store submission (App Store Connect). Character l
 - **Subtitle** (max 30 chars): `Trade journal & risk sizing` *(27)*
 - **Primary category:** Finance
 - **Secondary category:** Productivity
-- **Bundle ID:** `com.matthew.tapejournal` *(or your LLC domain — decide before first submission, it's permanent)*
+- **Bundle ID:** `com.mdxsyndicate.tapejournal` *(or your LLC domain — decide before first submission, it's permanent)*
 
 ## Promotional text (max 170 chars — editable any time without review)
 
@@ -91,7 +91,7 @@ Suggested shot list (in order — first screenshot matters most):
 
 - **Age rating:** 4+ (no objectionable content)
 - **Price:** Free (Tier 0) — no in-app purchases
-- **Copyright:** `© 2026 [LEGAL ENTITY NAME]`
+- **Copyright:** `© 2026 MDxSyndicate` *(update to your LLC name if you form one)*
 - **Export compliance:** The app uses only standard OS/HTTPS encryption (and is fully offline). You'll typically answer "No" to using non-exempt encryption, or claim the standard exemption. Confirm with the on-screen questions.
 - **App Review notes:** mention it's a local-only journaling tool with no login required, so the reviewer can use it immediately.
 

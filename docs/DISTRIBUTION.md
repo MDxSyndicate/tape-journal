@@ -40,7 +40,7 @@ electron-builder auto-signs with your Developer ID cert (in the login keychain) 
 
 Requires the App Sandbox (already configured in `build/entitlements.mas.plist` / `.mas.inherit.plist`).
 
-1. In **App Store Connect** (<https://appstoreconnect.apple.com>): create the app, register bundle id `com.matthew.tapejournal`, set category **Finance**, add screenshots, description, age rating, and a **privacy policy URL** (required).
+1. In **App Store Connect** (<https://appstoreconnect.apple.com>): create the app, register bundle id `com.mdxsyndicate.tapejournal`, set category **Finance**, add screenshots, description, age rating, and a **privacy policy URL** (required).
 2. Add your provisioning profile path to the `mas` block in `package.json` (`"provisioningProfile": "build/embedded.provisionprofile"`).
 3. Build the signed `.pkg`:
    ```bash
@@ -48,7 +48,7 @@ Requires the App Sandbox (already configured in `build/entitlements.mas.plist` /
    ```
 4. Upload `dist/mas/*.pkg` with **Transporter** (free, Mac App Store) and submit for review.
 
-> Notes: Electron apps are accepted on the MAS but expect possible review questions about a "web-based" app. The sandbox stores app data in `~/Library/Containers/com.matthew.tapejournal/` (separate from the non-sandbox build's data).
+> Notes: Electron apps are accepted on the MAS but expect possible review questions about a "web-based" app. The sandbox stores app data in `~/Library/Containers/com.mdxsyndicate.tapejournal/` (separate from the non-sandbox build's data).
 
 ## 4. Windows
 

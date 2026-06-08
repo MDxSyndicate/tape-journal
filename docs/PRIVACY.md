@@ -1,10 +1,10 @@
 # Privacy Policy — TAPE Journal
 
-**Effective date:** [DATE]
-**Provided by:** [LEGAL ENTITY NAME] ("we", "us")
-**Contact:** [SUPPORT EMAIL]
+**Effective date:** June 8, 2026
+**Provided by:** MDxSyndicate ("we", "us")
+**Contact:** 237investing@gmail.com
 
-> Fill in the three placeholders above before publishing. Host this page at a public URL (any static host) and paste that URL into App Store Connect's "Privacy Policy URL" field.
+> When you publish this, host the page at a public URL (any static host, e.g. GitHub Pages) and paste that URL into App Store Connect's "Privacy Policy URL" field. If you later form an LLC, update "Provided by" to the entity name.
 
 ## The short version
 
@@ -42,7 +42,7 @@ If this policy changes, the updated version will be posted at this URL with a ne
 
 ## Contact
 
-Questions about this policy: [SUPPORT EMAIL]
+Questions about this policy: 237investing@gmail.com
 
 ---
 

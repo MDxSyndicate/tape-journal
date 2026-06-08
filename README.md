@@ -45,7 +45,16 @@ A prebuilt **universal** app (runs on both Apple Silicon and Intel Macs) is in [
 
 The Mac app stores data in `~/Library/Application Support/TAPE Journal/` and keeps screenshots on disk. Your data persists across updates.
 
-*Building from source yourself? See [docs/BUILD.md](docs/BUILD.md).*
+## Install on Windows
+
+A Windows installer is in [`dist/`](dist/):
+
+1. Run **`TAPE Journal-1.0.0-Setup.exe`** and follow the prompts.
+2. **First launch:** the installer is currently *unsigned*, so Windows SmartScreen may say "Windows protected your PC." Click **More info → Run anyway**. (This goes away once the app is code-signed.)
+
+The Windows app stores data under `%APPDATA%\TAPE Journal\`.
+
+*Building from source yourself? See [docs/BUILD.md](docs/BUILD.md). Planning to sign or publish to an app store? See [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).*
 
 ---
 

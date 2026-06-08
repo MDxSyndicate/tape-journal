@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --mac --arm64"
+    "build": "electron-builder --mac --universal"
   },
   "build": {
     "appId": "com.matthew.tapejournal",
@@ -19,13 +19,14 @@
       "main.js",
       "preload.js",
       "index.html",
-      "package.json"
+      "package.json",
+      "vendor/**/*"
     ],
     "mac": {
       "category": "public.app-category.finance",
       "target": {
         "target": "dmg",
-        "arch": "arm64"
+        "arch": "universal"
       },
       "icon": "icon.png"
     }

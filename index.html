@@ -363,7 +363,8 @@ function dtFillsPL(fills, entry, direction, instrument) {
 function dtTradePL(t) {
   if (!t.fills || !t.fills.length) return null;
   const r = dtFillsPL(t.fills, t.actualEntry || t.entry, t.direction, t.instrument);
-  return r.totalPL;
+  // Trade-level fees (entered in the review). Per-fill fees stay supported for older trades.
+  return r.totalPL - (parseFloat(t.fees) || 0);
 }
 function dtTradeR(t) {
   const pl = dtTradePL(t);
@@ -2652,7 +2653,6 @@ function DTFillModal({ trade, onSave, onCancel }) {
     price: '',
     time: nowTimeStr(),
     reason: 'Target Hit',
-    fees: '',
     closeRest: false,
   });
   const set = (k, v) => setFill(p => ({ ...p, [k]: v }));
@@ -2662,7 +2662,7 @@ function DTFillModal({ trade, onSave, onCancel }) {
     if (isNaN(sh) || sh <= 0) { alert('Shares required.'); return; }
     if (isNaN(pr)) { alert('Price required.'); return; }
     if (sh > remaining) { alert(`Only ${remaining} shares remaining.`); return; }
-    onSave({ ...fill, shares: sh, price: pr, fees: parseFloat(fill.fees) || 0 });
+    onSave({ ...fill, shares: sh, price: pr });
   };
 
   return (
@@ -2672,7 +2672,7 @@ function DTFillModal({ trade, onSave, onCancel }) {
         {' · '}Filled: <span style={{ color: C.text }}>{filled}</span>
         {' · '}Remaining: <span style={{ color: C.gold }}>{remaining}</span>
       </div>
-      <Row cols="1fr 1fr 1fr 1fr 1fr">
+      <Row cols="1fr 1fr 1fr 1fr">
         <Field label="Shares to exit"><input type="number" style={inputStyle} value={fill.shares} onChange={e => set('shares', e.target.value)} /></Field>
         <Field label="Exit price"><input type="number" step="0.01" style={inputStyle} value={fill.price} onChange={e => set('price', e.target.value)} /></Field>
         <Field label="Time"><input type="time" style={inputStyle} value={fill.time} onChange={e => set('time', e.target.value)} /></Field>
@@ -2681,8 +2681,10 @@ function DTFillModal({ trade, onSave, onCancel }) {
             {DT_EXIT_REASONS.map(r => <option key={r}>{r}</option>)}
           </select>
         </Field>
-        <Field label="Fees"><input type="number" step="0.01" style={inputStyle} value={fill.fees} onChange={e => set('fees', e.target.value)} placeholder="0" /></Field>
       </Row>
+      <div style={{ fontSize: 9, color: C.textDim, fontFamily: C.mono, letterSpacing: '0.04em' }}>
+        Fees are logged once per trade in the end-of-day Review, not per fill.
+      </div>
       <ModalButtons onCancel={onCancel} onSave={submit} saveLabel="Save Fill" />
     </ModalShell>
   );
@@ -3040,9 +3042,6 @@ function DTDashboard({ allTrades }) {
 
 // ─── END-OF-DAY REVIEW MODAL ─────────────────────────────────────────────────
 function DTReviewModal({ trade, onSave, onCancel }) {
-  const pl = dtTradePL(trade);
-  const r = dtTradeR(trade);
-  const fillsInfo = dtFillsPL(trade.fills, trade.actualEntry || trade.entry, trade.direction, trade.instrument);
   const [rv, setRv] = useState({
     planFollowed: '', emotion: '', execGrade: '',
     mistakes: [], tags: [],
@@ -3053,6 +3052,7 @@ function DTReviewModal({ trade, onSave, onCancel }) {
     triggerTime: trade.triggerTime || '',
     entryTime: trade.entryTime || '',
     actualEntry: (trade.actualEntry ?? trade.entry) != null ? String(trade.actualEntry ?? trade.entry) : '',
+    fees: trade.fees != null ? String(trade.fees) : '',
   });
   const setEx = (k, v) => setExec(p => ({ ...p, [k]: v }));
 
@@ -3069,6 +3069,20 @@ function DTReviewModal({ trade, onSave, onCancel }) {
     const [eh, em] = exec.entryTime.split(':').map(Number);
     if ([th, tm, eh, em].some(isNaN)) return null;
     return (eh * 60 + em) - (th * 60 + tm);
+  })();
+
+  // Live P&L / R, reflecting the corrected fill price and trade-level fees
+  const liveEntry = isNaN(ae) ? (trade.actualEntry ?? trade.entry) : ae;
+  const liveFees = parseFloat(exec.fees) || 0;
+  const fillsInfo = dtFillsPL(trade.fills, liveEntry, trade.direction, trade.instrument);
+  const pl = (trade.fills && trade.fills.length) ? fillsInfo.totalPL - liveFees : null;
+  const r = (() => {
+    if (pl == null) return null;
+    const s = parseFloat(trade.stop), q = parseFloat(trade.shares);
+    if (isNaN(liveEntry) || isNaN(s) || isNaN(q) || liveEntry === s) return null;
+    const isOption = trade.instrument && trade.instrument !== 'Stock';
+    const riskTotal = isOption ? (liveEntry * q * 100) : (Math.abs(liveEntry - s) * q);
+    return riskTotal ? pl / riskTotal : null;
   })();
 
   const set = (k, v) => setRv(p => ({ ...p, [k]: v }));
@@ -3090,7 +3104,7 @@ function DTReviewModal({ trade, onSave, onCancel }) {
   };
   const submit = () => onSave(
     { ...rv, reviewedAt: new Date().toISOString() },
-    { triggerTime: exec.triggerTime, entryTime: exec.entryTime, actualEntry: isNaN(ae) ? (trade.actualEntry ?? trade.entry) : ae }
+    { triggerTime: exec.triggerTime, entryTime: exec.entryTime, actualEntry: isNaN(ae) ? (trade.actualEntry ?? trade.entry) : ae, fees: liveFees }
   );
 
   return (
@@ -3127,9 +3141,12 @@ function DTReviewModal({ trade, onSave, onCancel }) {
             </div>
           </Field>
         </Row>
-        <Row cols="1fr 1fr">
+        <Row cols="1fr 1fr 1fr">
           <Field label={`Actual Fill Price (planned $${plannedEntry != null ? plannedEntry.toFixed(2) : '—'})`}>
             <input type="number" step="0.01" style={inputStyle} value={exec.actualEntry} onChange={e => setEx('actualEntry', e.target.value)} />
+          </Field>
+          <Field label="Total Fees / Commissions ($)">
+            <input type="number" step="0.01" style={inputStyle} value={exec.fees} onChange={e => setEx('fees', e.target.value)} placeholder="0" />
           </Field>
           <Field label="Price Slippage">
             <div style={{ ...inputStyle, color: slip$ == null ? C.textDim : slip$ > 0 ? C.red : slip$ < 0 ? C.green : C.textMid, background: '#0a0f11', borderColor: C.border }}>
@@ -3138,7 +3155,7 @@ function DTReviewModal({ trade, onSave, onCancel }) {
           </Field>
         </Row>
         <div style={{ fontSize: 9, color: C.textDim, fontFamily: C.mono, letterSpacing: '0.04em', marginTop: -2 }}>
-          Entry time defaults to when you logged the trade — correct it here if you entered at a different time. Positive slippage = worse fill than planned; changing the actual fill updates this trade's P&amp;L.
+          Enter total fees once here (TOS finalizes them after the trade) — they're deducted from this trade's P&amp;L. Entry time defaults to when you logged the trade; correct it if you entered at a different time. Positive slippage = worse fill than planned.
         </div>
       </Section>
 

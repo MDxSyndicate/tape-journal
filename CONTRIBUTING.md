@@ -47,7 +47,7 @@ A handy way to preview in a plain browser with live data is to serve the folder 
 
 ## Building installers
 
-See [docs/BUILD.md](docs/BUILD.md) for building the app, and [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) for signing and store submission.
+See [docs/BUILD.md](docs/BUILD.md) for building the app and its installers.
 
 ## A note on scope
 

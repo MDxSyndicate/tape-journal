@@ -2,3 +2,8 @@ node_modules/
 dist/
 .DS_Store
 .claude/
+
+# Local-only publishing playbook (App Store / signing) — kept off the public repo
+docs/DISTRIBUTION.md
+docs/APP-STORE-LISTING.md
+docs/APPLE-ENROLLMENT.md

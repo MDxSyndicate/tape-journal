@@ -66,7 +66,7 @@ Download the latest **`Setup.exe`** from the [**Releases**](../../releases) page
 
 The Windows app stores data under `%APPDATA%\TAPE Journal\`.
 
-*Building from source yourself? See [docs/BUILD.md](docs/BUILD.md). Planning to sign or publish to an app store? See [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).*
+*Building from source yourself? See [docs/BUILD.md](docs/BUILD.md).*
 
 ---
 

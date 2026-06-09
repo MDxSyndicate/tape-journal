@@ -2691,7 +2691,7 @@ function DTFillModal({ trade, onSave, onCancel }) {
 }
 
 // ─── TODAY'S CLOSED TRADES TABLE ─────────────────────────────────────────────
-function DTTodayLog({ trades, onEdit, onDelete }) {
+function DTTodayLog({ trades, onReview, onEdit, onDelete }) {
   const closed = trades.filter(t => !dtIsOpen(t));
   if (!closed.length) return (
     <div style={{ padding: 30, textAlign: 'center', fontFamily: C.mono, fontSize: 11, color: C.textDim, letterSpacing: '0.1em' }}>
@@ -2701,7 +2701,7 @@ function DTTodayLog({ trades, onEdit, onDelete }) {
   return (
     <div style={{ padding: 20 }}>
       <div style={{ border: `1px solid ${C.border}` }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '70px 80px 60px 130px 60px 70px 80px 80px 70px 1fr 110px', padding: '9px 14px', background: C.surface2, borderBottom: `1px solid ${C.border2}`, fontSize: 9, color: C.textDim, letterSpacing: '0.12em', textTransform: 'uppercase', fontFamily: C.mono }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '70px 80px 60px 130px 60px 70px 80px 80px 70px 1fr 170px', padding: '9px 14px', background: C.surface2, borderBottom: `1px solid ${C.border2}`, fontSize: 9, color: C.textDim, letterSpacing: '0.12em', textTransform: 'uppercase', fontFamily: C.mono }}>
           <div>Time</div><div>Ticker</div><div>Dir</div><div>Strategy</div><div>Score</div><div>Inst</div><div>Entry</div><div>Avg Exit</div><div>P&L</div><div>R/Note</div><div></div>
         </div>
         {closed.map((t, idx) => {
@@ -2709,7 +2709,7 @@ function DTTodayLog({ trades, onEdit, onDelete }) {
           const r = dtTradeR(t);
           const fillsInfo = dtFillsPL(t.fills, t.actualEntry || t.entry, t.direction, t.instrument);
           return (
-            <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '70px 80px 60px 130px 60px 70px 80px 80px 70px 1fr 110px', padding: '8px 14px', background: idx % 2 === 0 ? C.surface : '#0a0f11', borderBottom: `1px solid ${C.border}`, fontSize: 11, fontFamily: C.mono, alignItems: 'center' }}>
+            <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '70px 80px 60px 130px 60px 70px 80px 80px 70px 1fr 170px', padding: '8px 14px', background: idx % 2 === 0 ? C.surface : '#0a0f11', borderBottom: `1px solid ${C.border}`, fontSize: 11, fontFamily: C.mono, alignItems: 'center' }}>
               <div style={{ color: C.textDim }}>{t.entryTime}</div>
               <div style={{ color: C.text, fontWeight: 500 }}>{t.ticker}</div>
               <div style={{ color: t.direction === 'Long' ? C.green : C.red, fontSize: 10 }}>{t.direction.toUpperCase()}</div>
@@ -2724,7 +2724,10 @@ function DTTodayLog({ trades, onEdit, onDelete }) {
                 {t.review?.lesson && <span style={{ color: C.textDim }}> · {t.review.lesson.slice(0, 40)}</span>}
               </div>
               <div style={{ display: 'flex', gap: 4 }}>
-                <button onClick={() => onEdit(t)} style={{ background: 'transparent', border: `1px solid ${t.review?.reviewedAt ? C.green : C.border2}`, color: t.review?.reviewedAt ? C.green : C.textMid, padding: '4px 10px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer', letterSpacing: '0.05em' }}>{t.review?.reviewedAt ? 'REVIEW ✓' : 'REVIEW'}</button>
+                {onEdit && (
+                  <button onClick={() => onEdit(t)} title="Edit trade" style={{ background: 'transparent', border: `1px solid ${C.border2}`, color: C.textMid, padding: '4px 8px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer', letterSpacing: '0.05em' }}>EDIT</button>
+                )}
+                <button onClick={() => onReview(t)} style={{ background: 'transparent', border: `1px solid ${t.review?.reviewedAt ? C.green : C.border2}`, color: t.review?.reviewedAt ? C.green : C.textMid, padding: '4px 10px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer', letterSpacing: '0.05em' }}>{t.review?.reviewedAt ? 'REVIEW ✓' : 'REVIEW'}</button>
                 {onDelete && (
                   <button onClick={() => onDelete(t)} title="Delete" style={{ background: 'transparent', border: `1px solid ${C.border2}`, color: C.red, padding: '4px 8px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer' }}>×</button>
                 )}
@@ -2738,7 +2741,7 @@ function DTTodayLog({ trades, onEdit, onDelete }) {
 }
 
 // ─── HISTORY (past days) ─────────────────────────────────────────────────────
-function DTHistory({ allTrades, onDelete, onReview }) {
+function DTHistory({ allTrades, onDelete, onReview, onEdit }) {
   // Group by date
   const byDate = {};
   allTrades.forEach(t => {
@@ -2770,7 +2773,7 @@ function DTHistory({ allTrades, onDelete, onReview }) {
               const pl = dtTradePL(t);
               const r = dtTradeR(t);
               return (
-                <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '60px 80px 60px 120px 60px 80px 80px 1fr 110px', padding: '7px 14px', background: i % 2 === 0 ? C.surface : '#0a0f11', borderBottom: `1px solid ${C.border}`, fontSize: 11, fontFamily: C.mono, alignItems: 'center' }}>
+                <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '60px 80px 60px 120px 60px 80px 80px 1fr 160px', padding: '7px 14px', background: i % 2 === 0 ? C.surface : '#0a0f11', borderBottom: `1px solid ${C.border}`, fontSize: 11, fontFamily: C.mono, alignItems: 'center' }}>
                   <div style={{ color: C.textDim }}>{t.entryTime}</div>
                   <div style={{ color: C.text, fontWeight: 500 }}>{t.ticker}</div>
                   <div style={{ color: t.direction === 'Long' ? C.green : C.red, fontSize: 10 }}>{t.direction.toUpperCase()}</div>
@@ -2780,6 +2783,7 @@ function DTHistory({ allTrades, onDelete, onReview }) {
                   <div style={{ color: r >= 0 ? C.green : C.red }}>{r != null ? r.toFixed(2) + 'R' : '—'}</div>
                   <div style={{ color: C.textDim, fontSize: 10 }}>{t.review?.lesson || ''}</div>
                   <div style={{ display: 'flex', gap: 4 }}>
+                    {onEdit && <button onClick={() => onEdit(t)} title="Edit trade" style={{ background: 'transparent', border: `1px solid ${C.border2}`, color: C.textMid, padding: '3px 7px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer', letterSpacing: '0.05em' }}>EDIT</button>}
                     {onReview && <button onClick={() => onReview(t)} style={{ background: 'transparent', border: `1px solid ${t.review?.reviewedAt ? C.green : C.border2}`, color: t.review?.reviewedAt ? C.green : C.textMid, padding: '3px 8px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer', letterSpacing: '0.05em' }}>{t.review?.reviewedAt ? 'REVIEW ✓' : 'REVIEW'}</button>}
                     {onDelete && <button onClick={() => onDelete(t)} title="Delete" style={{ background: 'transparent', border: `1px solid ${C.border2}`, color: C.red, padding: '3px 7px', fontSize: 10, fontFamily: C.mono, cursor: 'pointer' }}>×</button>}
                   </div>
@@ -3040,6 +3044,120 @@ function DTDashboard({ allTrades }) {
   );
 }
 
+// ─── EDIT TRADE MODAL ────────────────────────────────────────────────────────
+function DTEditModal({ trade, onSave, onCancel }) {
+  const [f, setF] = useState({
+    ticker: trade.ticker || '',
+    direction: trade.direction || 'Long',
+    instrument: trade.instrument || 'Stock',
+    strategy: trade.strategy || 'Momentum',
+    timeframe: trade.timeframe || '5-min',
+    entry: trade.entry != null ? String(trade.entry) : '',
+    stop: trade.stop != null ? String(trade.stop) : '',
+    target: trade.target != null ? String(trade.target) : '',
+    target2: trade.target2 != null ? String(trade.target2) : '',
+    atr: trade.atr != null ? String(trade.atr) : '',
+    shares: trade.shares != null ? String(trade.shares) : '',
+    signals: { vpa: false, vwap: false, rvol: false, catalyst: false, market: false, level: false, ...(trade.signals || {}) },
+    fills: (trade.fills || []).map(x => ({ shares: x.shares != null ? String(x.shares) : '', price: x.price != null ? String(x.price) : '', time: x.time || '', reason: x.reason || 'Target Hit' })),
+  });
+  const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+  const setSig = (id) => setF(p => ({ ...p, signals: { ...p.signals, [id]: !p.signals[id] } }));
+  const setFillField = (i, k, v) => setF(p => ({ ...p, fills: p.fills.map((fl, idx) => idx === i ? { ...fl, [k]: v } : fl) }));
+  const delFill = (i) => setF(p => ({ ...p, fills: p.fills.filter((_, idx) => idx !== i) }));
+  const addFill = () => setF(p => ({ ...p, fills: [...p.fills, { shares: '', price: '', time: nowTimeStr(), reason: 'Target Hit' }] }));
+
+  const num = (v) => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+  const score = dtScore(f.signals);
+  const isOpt = f.instrument && f.instrument !== 'Stock';
+  const parsedFills = f.fills
+    .map(fl => ({ shares: num(fl.shares), price: num(fl.price), time: fl.time, reason: fl.reason }))
+    .filter(fl => fl.shares != null && fl.price != null);
+  const preview = { ...trade, direction: f.direction, instrument: f.instrument, entry: num(f.entry), actualEntry: num(f.entry), stop: num(f.stop), shares: num(f.shares), fills: parsedFills, fees: trade.fees };
+  const plPreview = dtTradePL(preview);
+  const rPreview = dtTradeR(preview);
+
+  const submit = () => {
+    if (!f.ticker.trim()) { alert('Ticker required.'); return; }
+    onSave({
+      ...trade,
+      ticker: f.ticker.toUpperCase().trim(),
+      direction: f.direction, instrument: f.instrument, strategy: f.strategy, timeframe: f.timeframe,
+      entry: num(f.entry), actualEntry: num(f.entry), stop: num(f.stop),
+      target: num(f.target), target2: f.target2 === '' ? null : num(f.target2),
+      atr: num(f.atr), shares: num(f.shares),
+      signals: { ...f.signals }, score,
+      fills: parsedFills,
+    });
+  };
+
+  const cell = { background: 'transparent', border: `1px solid ${C.border2}`, color: C.red, padding: '8px 0', width: '100%', fontSize: 12, fontFamily: C.mono, cursor: 'pointer' };
+
+  return (
+    <ModalShell title={`EDIT TRADE — ${trade.ticker} · ${trade.date}`} onClose={onCancel}>
+      <div style={{ marginBottom: 14, padding: '8px 12px', background: '#1a1206', border: `1px solid ${C.gold}`, fontSize: 10, fontFamily: C.mono, color: C.textMid, letterSpacing: '0.03em', lineHeight: 1.5 }}>
+        Correcting a logged trade. Editing the entry price also resets the actual fill to match — re-set slippage in Review if needed. Be honest: the journal's only useful if the data is real.
+      </div>
+
+      <Section title="Setup">
+        <Row cols="1fr 1fr 1fr">
+          <Field label="Ticker"><input style={inputStyle} value={f.ticker} onChange={e => set('ticker', e.target.value)} /></Field>
+          <Field label="Direction"><select style={selectStyle} value={f.direction} onChange={e => set('direction', e.target.value)}>{DT_DIRECTIONS.map(d => <option key={d}>{d}</option>)}</select></Field>
+          <Field label="Instrument"><select style={selectStyle} value={f.instrument} onChange={e => set('instrument', e.target.value)}>{DT_INSTRUMENTS.map(d => <option key={d}>{d}</option>)}</select></Field>
+        </Row>
+        <Row cols="1fr 1fr">
+          <Field label="Strategy"><select style={selectStyle} value={f.strategy} onChange={e => set('strategy', e.target.value)}>{DT_STRATEGIES.map(d => <option key={d}>{d}</option>)}</select></Field>
+          <Field label="Timeframe"><select style={selectStyle} value={f.timeframe} onChange={e => set('timeframe', e.target.value)}>{DT_TIMEFRAMES.map(d => <option key={d}>{d}</option>)}</select></Field>
+        </Row>
+      </Section>
+
+      <Section title={`Six-Signal Score — ${score}/6`}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8 }}>
+          {SIX_SIGNALS.map(sig => {
+            const on = f.signals[sig.id];
+            return (
+              <button key={sig.id} onClick={() => setSig(sig.id)} style={{ background: on ? '#1a2010' : C.surface, border: `1px solid ${on ? C.green : C.border2}`, color: on ? C.green : C.textMid, padding: '8px 10px', textAlign: 'left', cursor: 'pointer', fontFamily: C.mono, fontSize: 11 }}>{on ? '☑' : '☐'} {sig.label}</button>
+            );
+          })}
+        </div>
+      </Section>
+
+      <Section title="Numbers">
+        <Row cols="1fr 1fr 1fr 1fr 1fr 1fr">
+          <Field label="Entry"><input type="number" step="0.01" style={inputStyle} value={f.entry} onChange={e => set('entry', e.target.value)} /></Field>
+          <Field label="Stop"><input type="number" step="0.01" style={inputStyle} value={f.stop} onChange={e => set('stop', e.target.value)} /></Field>
+          <Field label="Target"><input type="number" step="0.01" style={inputStyle} value={f.target} onChange={e => set('target', e.target.value)} /></Field>
+          <Field label="Target 2"><input type="number" step="0.01" style={inputStyle} value={f.target2} onChange={e => set('target2', e.target.value)} /></Field>
+          <Field label="ATR"><input type="number" step="0.01" style={inputStyle} value={f.atr} onChange={e => set('atr', e.target.value)} /></Field>
+          <Field label={isOpt ? 'Contracts' : 'Shares'}><input type="number" style={inputStyle} value={f.shares} onChange={e => set('shares', e.target.value)} /></Field>
+        </Row>
+      </Section>
+
+      <Section title="Exit Fills">
+        {f.fills.length === 0 && <div style={{ fontSize: 11, fontFamily: C.mono, color: C.textDim, paddingBottom: 8 }}>No fills — trade will show as open until fully filled.</div>}
+        {f.fills.map((fl, i) => (
+          <Row key={i} cols="1fr 1fr 1fr 1.3fr 40px">
+            <Field label={i === 0 ? 'Shares' : ' '}><input type="number" style={inputStyle} value={fl.shares} onChange={e => setFillField(i, 'shares', e.target.value)} /></Field>
+            <Field label={i === 0 ? 'Price' : ' '}><input type="number" step="0.01" style={inputStyle} value={fl.price} onChange={e => setFillField(i, 'price', e.target.value)} /></Field>
+            <Field label={i === 0 ? 'Time' : ' '}><input type="time" style={inputStyle} value={fl.time} onChange={e => setFillField(i, 'time', e.target.value)} /></Field>
+            <Field label={i === 0 ? 'Reason' : ' '}><select style={selectStyle} value={fl.reason} onChange={e => setFillField(i, 'reason', e.target.value)}>{DT_EXIT_REASONS.map(r => <option key={r}>{r}</option>)}</select></Field>
+            <Field label={i === 0 ? ' ' : ' '}><button onClick={() => delFill(i)} title="Delete fill" style={cell}>×</button></Field>
+          </Row>
+        ))}
+        <button onClick={addFill} style={{ background: 'transparent', border: `1px dashed ${C.border2}`, color: C.textMid, padding: '6px 12px', fontSize: 10, fontFamily: C.mono, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', marginTop: 4 }}>+ Add Fill</button>
+      </Section>
+
+      <div style={{ padding: '10px 14px', background: C.surface2, border: `1px solid ${C.border}`, fontSize: 12, fontFamily: C.mono, color: C.textDim, display: 'flex', gap: 24, marginTop: 4 }}>
+        <span>Recomputed P&amp;L <span style={{ color: plPreview == null ? C.textDim : plPreview >= 0 ? C.green : C.red, fontWeight: 700 }}>{plPreview == null ? '—' : fmtMoney(plPreview)}</span></span>
+        <span>R <span style={{ color: rPreview == null ? C.textDim : rPreview >= 0 ? C.green : C.red }}>{rPreview == null ? '—' : rPreview.toFixed(2) + 'R'}</span></span>
+        <span>Score <span style={{ color: score >= 5 ? C.green : score === 4 ? C.gold : C.red, fontWeight: 700 }}>{score}/6</span></span>
+      </div>
+
+      <ModalButtons onCancel={onCancel} onSave={submit} saveLabel="Save Changes" />
+    </ModalShell>
+  );
+}
+
 // ─── END-OF-DAY REVIEW MODAL ─────────────────────────────────────────────────
 function DTReviewModal({ trade, onSave, onCancel }) {
   const [rv, setRv] = useState({
@@ -3219,6 +3337,7 @@ function DayTradePage() {
   const [showCtxModal, setShowCtxModal] = useState(false);
   const [fillTarget, setFillTarget] = useState(null);
   const [reviewTarget, setReviewTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState(null);
 
   useEffect(() => {
     // Load all DT trades from storage
@@ -3292,6 +3411,11 @@ function DayTradePage() {
     setAllTrades(p => p.map(t => t.id === trade.id ? updated : t));
     setReviewTarget(null);
   };
+  const saveEdit = (updated) => {
+    storage.set(`dt:trade:${updated.id}`, updated);
+    setAllTrades(p => p.map(t => t.id === updated.id ? updated : t));
+    setEditTarget(null);
+  };
   const deleteTrade = (trade) => {
     if (!confirm(`Delete trade ${trade.ticker} (${trade.date} ${trade.entryTime})? This cannot be undone.`)) return;
     storage.delete(`dt:trade:${trade.id}`);
@@ -3355,7 +3479,8 @@ function DayTradePage() {
       {view === 'today' && (
         <DTTodayLog
           trades={todayTrades}
-          onEdit={(t) => setReviewTarget(t)}
+          onReview={(t) => setReviewTarget(t)}
+          onEdit={(t) => setEditTarget(t)}
           onDelete={deleteTrade}
         />
       )}
@@ -3386,7 +3511,7 @@ function DayTradePage() {
           )}
         </div>
       )}
-      {view === 'history' && <DTHistory allTrades={allTrades} onDelete={deleteTrade} onReview={(t) => setReviewTarget(t)} />}
+      {view === 'history' && <DTHistory allTrades={allTrades} onDelete={deleteTrade} onReview={(t) => setReviewTarget(t)} onEdit={(t) => setEditTarget(t)} />}
 
       {showAcctModal && (
         <DTAccountSettings
@@ -3427,6 +3552,13 @@ function DayTradePage() {
           trade={reviewTarget}
           onSave={(review, extra) => saveReview(reviewTarget, review, extra)}
           onCancel={() => setReviewTarget(null)}
+        />
+      )}
+      {editTarget && (
+        <DTEditModal
+          trade={editTarget}
+          onSave={saveEdit}
+          onCancel={() => setEditTarget(null)}
         />
       )}
     </>

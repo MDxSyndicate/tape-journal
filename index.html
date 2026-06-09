@@ -3051,6 +3051,7 @@ function DTReviewModal({ trade, onSave, onCancel }) {
   });
   const [exec, setExec] = useState({
     triggerTime: trade.triggerTime || '',
+    entryTime: trade.entryTime || '',
     actualEntry: (trade.actualEntry ?? trade.entry) != null ? String(trade.actualEntry ?? trade.entry) : '',
   });
   const setEx = (k, v) => setExec(p => ({ ...p, [k]: v }));
@@ -3063,9 +3064,9 @@ function DTReviewModal({ trade, onSave, onCancel }) {
   const riskPerShare = (plannedEntry != null && trade.stop != null) ? Math.abs(plannedEntry - trade.stop) : null;
   const slipR = (slip$ != null && riskPerShare) ? slip$ / riskPerShare : null;
   const delayMin = (() => {
-    if (!exec.triggerTime || !trade.entryTime) return null;
+    if (!exec.triggerTime || !exec.entryTime) return null;
     const [th, tm] = exec.triggerTime.split(':').map(Number);
-    const [eh, em] = trade.entryTime.split(':').map(Number);
+    const [eh, em] = exec.entryTime.split(':').map(Number);
     if ([th, tm, eh, em].some(isNaN)) return null;
     return (eh * 60 + em) - (th * 60 + tm);
   })();
@@ -3089,7 +3090,7 @@ function DTReviewModal({ trade, onSave, onCancel }) {
   };
   const submit = () => onSave(
     { ...rv, reviewedAt: new Date().toISOString() },
-    { triggerTime: exec.triggerTime, actualEntry: isNaN(ae) ? (trade.actualEntry ?? trade.entry) : ae }
+    { triggerTime: exec.triggerTime, entryTime: exec.entryTime, actualEntry: isNaN(ae) ? (trade.actualEntry ?? trade.entry) : ae }
   );
 
   return (
@@ -3113,16 +3114,21 @@ function DTReviewModal({ trade, onSave, onCancel }) {
       )}
 
       <Section title="Execution Detail (backfill — slippage)">
-        <Row cols="1fr 1fr 1fr 1fr">
-          <Field label={`Trigger Time (entered ${trade.entryTime || '—'})`}>
+        <Row cols="1fr 1fr 1fr">
+          <Field label="Trigger Time">
             <input type="time" style={inputStyle} value={exec.triggerTime} onChange={e => setEx('triggerTime', e.target.value)} />
           </Field>
-          <Field label="Entry Delay">
+          <Field label="Entry Time (actual fill)">
+            <input type="time" style={inputStyle} value={exec.entryTime} onChange={e => setEx('entryTime', e.target.value)} />
+          </Field>
+          <Field label="Entry Delay (trigger → entry)">
             <div style={{ ...inputStyle, color: delayMin == null ? C.textDim : delayMin > 2 ? C.red : delayMin > 0 ? C.gold : C.green, background: '#0a0f11', borderColor: C.border }}>
               {delayMin == null ? '—' : `${delayMin > 0 ? '+' : ''}${delayMin} min`}
             </div>
           </Field>
-          <Field label={`Actual Fill (planned $${plannedEntry != null ? plannedEntry.toFixed(2) : '—'})`}>
+        </Row>
+        <Row cols="1fr 1fr">
+          <Field label={`Actual Fill Price (planned $${plannedEntry != null ? plannedEntry.toFixed(2) : '—'})`}>
             <input type="number" step="0.01" style={inputStyle} value={exec.actualEntry} onChange={e => setEx('actualEntry', e.target.value)} />
           </Field>
           <Field label="Price Slippage">
@@ -3132,7 +3138,7 @@ function DTReviewModal({ trade, onSave, onCancel }) {
           </Field>
         </Row>
         <div style={{ fontSize: 9, color: C.textDim, fontFamily: C.mono, letterSpacing: '0.04em', marginTop: -2 }}>
-          Positive slippage = worse fill than planned. Changing the actual fill updates this trade's P&amp;L.
+          Entry time defaults to when you logged the trade — correct it here if you entered at a different time. Positive slippage = worse fill than planned; changing the actual fill updates this trade's P&amp;L.
         </div>
       </Section>
 

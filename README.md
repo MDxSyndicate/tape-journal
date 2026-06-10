@@ -84,7 +84,7 @@ The Windows app stores data under `%APPDATA%\TAPE Journal\`.
 
 ## Tech
 
-Single-file [`index.html`](index.html): React 18 + Babel (in-browser), all libraries vendored locally in [`vendor/`](vendor/) so it runs fully offline. The Mac app is a thin [Electron](https://www.electronjs.org/) shell ([`main.js`](main.js), [`preload.js`](preload.js)) that adds filesystem screenshot storage.
+Single-file [`index.html`](index.html): React 18 + Babel (in-browser). **Every dependency — React, Babel, the spreadsheet library, and even the fonts — is bundled locally in [`vendor/`](vendor/), so the app makes zero network requests at runtime and works fully offline.** The vendored libraries are byte-identical to their official cdnjs builds; see [`vendor/PROVENANCE.md`](vendor/PROVENANCE.md) for sources and checksums you can verify. The Mac/Windows app is a thin [Electron](https://www.electronjs.org/) shell ([`main.js`](main.js), [`preload.js`](preload.js)) that adds filesystem screenshot storage.
 
 ## License
 
